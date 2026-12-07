@@ -257,8 +257,7 @@ class State:
             base = L["npc"] + k * L["sizeof_npc"]
             x, y = struct.unpack_from("<ii", self.raw, base + L["npc_x"])
             out.append({"x": x / 16, "y": y / 16, "boss": self.raw[base + L["npc_boss"]],
-                        "hp": self.raw[base + L["npc_hp"]], "rival": self.raw[base + L["npc_rival"]],
-                        "spy": self.raw[base + L["npc_spy"]]})
+                        "hp": self.raw[base + L["npc_hp"]], "rival": self.raw[base + L["npc_rival"]]})
         return out
 
     def booths(self):
@@ -462,7 +461,7 @@ def main() -> int:
                     if abs(p - target) <= tol:
                         return s
                     if last is not None and abs(p - last) < 0.2:
-                        stuck += 0 if s.u8("stun") else 1   # held by an agent or a spy: not a wall
+                        stuck += 0 if s.u8("stun") else 1   # held by an agent: not a wall
                         if stuck > 12:
                             return s  # against a wall or a counter
                     else:
@@ -471,8 +470,8 @@ def main() -> int:
                     if time.monotonic() > deadline:
                         raise RuntimeError(f"walk timeout axis {axis} at {p} -> {target}")
                     if s.mode == MODE["EXPO"] and s.u16("shield_cd") == 0 and any(
-                            (n["rival"] or n["spy"]) and abs(n["x"] - s.pos[0]) < 40 and abs(n["y"] - s.pos[1]) < 32 for n in s.npcs()):
-                        console.sendall(KEYS["b"].encode())   # AT-Field: keep the agents and spies off
+                            n["rival"] and abs(n["x"] - s.pos[0]) < 40 and abs(n["y"] - s.pos[1]) < 32 for n in s.npcs()):
+                        console.sendall(KEYS["b"].encode())   # AT-Field: keep the agents off
                     k = (("left", "right"), ("up", "down"))[axis][p < target]
                     console.sendall(KEYS[k].encode() * (2 if abs(p - target) > 24 else 1))
                     time.sleep(0.05 if abs(p - target) > 10 else 0.11)

@@ -267,22 +267,16 @@ enum {
 typedef struct {
   int32_t x, y;           /* feet, 1/16 px */
   int16_t tx, ty;         /* target cell */
-  uint8_t dir, spy, she, rival, wait, bubble;     /* spy: SPY_*, she: a she-nerd, rival: FACTION_* */
+  uint8_t dir, she, rival, wait, bubble;          /* she: a she-nerd, rival: FACTION_* */
   uint8_t skin, hair, shirt, pants;
   uint8_t boss, stun;                             /* stun: frames */
-  uint8_t hp, hp_max, fire, flash;                /* knowledge hits left (spies: target), temptation (spies: hunt) cooldown */
+  uint8_t hp, hp_max, fire, flash;                /* knowledge hits left, temptation cooldown */
   uint8_t ally;                                   /* 1 professor, 2 researcher */
   uint16_t anim;
 } Npc;
 /* The rival factions (fictional): agents and bosses chase the player,
    compete for hardware and close open-source packages. */
 enum { FACTION_NONE, FACTION_EMPIRE, FACTION_CLOUD, FACTION_SKAINET, FACTION_ACIDGREEN, FACTION_COUNT };
-/* Spies serve nobody in the hall: they hunt the CEOs and the nerds for
-   industrial secrets. A spy agent in a trench coat snoops; swallows
-   (she-spies) and ravens (he-spies) set honey-pot traps, charming the
-   secrets out of their mark. They have no faction. */
-enum { SPY_NONE, SPY_AGENT, SPY_SWALLOW, SPY_RAVEN };
-#define SPY_PLAYER 0xFEu   /* Npc.hp of a hunting spy: the player, else a CEO's npc index */
 /* projectiles: the player throws knowledge and culture, rivals throw money */
 #define SHOT_MAX 24
 enum { SHOT_BOOK, SHOT_SCROLL, SHOT_DISK, SHOT_COIN, SHOT_BILL };
@@ -439,7 +433,7 @@ uint8_t mp_count(const Game *g);
 #define MP_SEED 0x20330611u   /* multiplayer halls are the same for everyone */
 
 /* ui.c */
-#define HELP_PAGES 6
+#define HELP_PAGES 5
 void ui_draw(Game *g);
 
 /* sfx sequencer (audio.c): turns SFX ids into synth notes on channels 4..7 */

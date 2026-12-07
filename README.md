@@ -34,12 +34,6 @@ real gameplay recorded on QEMU with the game's own music and sound.
   **knowledge and culture** with A. Every expo has CEO bosses to teach (the
   Emperor, the Cloud Baroness, the Overmind and the Sole Supplier); in
   Hamburg all four are waiting.
-* **Beware of spies**, who serve nobody and hunt CEOs and nerds alike for
-  industrial secrets: a spy agent in a trench coat, and the honey-trap
-  agents, **swallows** (she-spies) and **ravens** (he-spies), who charm
-  your tuning notes (experience) or blueprints (money) out of you. A secret
-  leaked from a CEO weakens them. Knowledge shoos a spy away; the AT-Field
-  keeps them out.
 * **Meet** professors and researchers who give knowledge, experience,
   inspiration and strength, and find the eight retro machines hidden in the
   halls.

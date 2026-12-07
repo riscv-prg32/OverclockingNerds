@@ -440,21 +440,10 @@ static void draw_expo(const Game *g) {
       if (p->boss && p->rival == FACTION_ACIDGREEN) {  /* a black leather jacket with a sheen */
         pal[8] = K_INK0; pal[9] = K_STEEL0; pal[10] = K_STEEL3;
       }
-      if (p->spy == SPY_AGENT) pal[14] = K_INK0;                               /* dark glasses */
-      if (p->spy == SPY_SWALLOW) pal[15] = p->dir ? pal[9] : K_GOLD4;             /* a gold necklace */
-      if (p->spy == SPY_RAVEN) pal[15] = p->dir ? pal[9] : K_WHITE0;              /* a white shirt front */
       if (p->boss) {
         gfx_circle(fx, fy - 2, 9 + (int)((g->frame >> 2) & 1), gfx_accent(faction_badge[p->rival], 3));
       }
       if (!(p->flash & 2)) draw_person(fx, fy, p->dir, p->anim, p->wait == 0 && p->stun == 0, p->she, pal);
-      if (p->spy == SPY_AGENT) { /* the trench coat spy's hat */
-        gfx_rect(fx - 6, fy - 24, 13, 1, K_WOOD1);
-        gfx_rect(fx - 4, fy - 27, 9, 3, K_WOOD1);
-        gfx_rect(fx - 4, fy - 25, 9, 1, K_INK0);
-      }
-      if (p->spy == SPY_RAVEN && !p->dir && !(p->flash & 2)) { /* bow tie */
-        gfx_pixel(fx - 1, fy - 11, K_INK0); gfx_pixel(fx + 1, fy - 11, K_INK0); gfx_pixel(fx, fy - 11, K_STEEL1);
-      }
       if (p->boss) { /* a crown of the evil corporate kind */
         gfx_rect(fx - 5, fy - 28, 11, 3, K_GOLD3);
         gfx_pixel(fx - 5, fy - 30, K_GOLD4); gfx_pixel(fx, fy - 31, K_GOLD4); gfx_pixel(fx + 5, fy - 30, K_GOLD4);
@@ -471,15 +460,12 @@ static void draw_expo(const Game *g) {
       } else if (p->bubble) {
         gfx_rect(fx - 6, fy - 37, 13, 10, K_WHITE0);
         gfx_frame(fx - 6, fy - 37, 13, 10, K_INK0);
-        gfx_text(fx - 2, fy - 35, p->ally ? "!" : p->spy ? (p->spy == SPY_AGENT ? "?" : "\x04") : p->rival == FACTION_EMPIRE ? "X" : "\x7f",
-                 p->ally ? K_GREEN2 : p->spy ? K_MAGENTA3 : K_RED2);
+        gfx_text(fx - 2, fy - 35, p->ally ? "!" : p->rival == FACTION_EMPIRE ? "X" : "\x7f",
+                 p->ally ? K_GREEN2 : K_RED2);
       } else if (p->boss) {
         text_c(fx, fy - 40, on_boss_name[p->rival], fc);
       } else if (p->ally && !p->fire) {
         text_c(fx, fy - 36, p->ally == 1 ? "PROF." : "DR.", (g->frame >> 4) & 1 ? K_GOLD4 : K_WHITE0);
-      } else if (p->spy && !p->fire && ((g->frame >> 5) & 1)) {
-        static const char spy_tag[4][8] = {"", "SPY", "SWALLOW", "RAVEN"};
-        text_c(fx, fy - 36, spy_tag[p->spy], K_MAGENTA4);
       } else if (p->rival && ((g->frame >> 5) & 1)) {
         text_c(fx, fy - 36, faction_tag[p->rival], fc);
       }
@@ -966,7 +952,7 @@ static void draw_title(const Game *g) {
 
 static void draw_help(const Game *g) {
   static const char help_pool[] =
-  "HOW TO PLAY  1/6" "\0"
+  "HOW TO PLAY  1/5" "\0"
   "" "\0"
   "You are an HPC nerd (pick the one you" "\0"
   "like with LEFT/RIGHT on the title):" "\0"
@@ -978,7 +964,7 @@ static void draw_help(const Game *g) {
   "B       AT-Field" "\0"
   "C inventory  D builder  START pause" "\0"
   "" "\0"
-  "HOW TO PLAY  2/6" "\0"
+  "HOW TO PLAY  2/5" "\0"
   "" "\0"
   "Booths sell CPUs, boards, memory," "\0"
   "GPUs, AI chips, FPGAs, NICs, switches," "\0"
@@ -990,7 +976,7 @@ static void draw_help(const Game *g) {
   "stack away: Linux, MPI, Slurm," "\0"
   "Lustre, OpenBLAS, HPL and more." "\0"
   "" "\0"
-  "HOW TO PLAY  3/6" "\0"
+  "HOW TO PLAY  3/5" "\0"
   "" "\0"
   "In the builder pick parts from the" "\0"
   "bin and install them bottom-up:" "\0"
@@ -1002,7 +988,7 @@ static void draw_help(const Game *g) {
   "GF/W on the Green500. A scheduler" "\0"
   "lets you rent nodes for money." "\0"
   "Upgrade at every expo!" "\0"
-  "THE RIVALS  4/6" "\0"
+  "THE RIVALS  4/5" "\0"
   "" "\0"
   "HARDWARE EMPIRE (red) sells closed" "\0"
   "stacks and closes your open source." "\0"
@@ -1014,7 +1000,7 @@ static void draw_help(const Game *g) {
   "Agents chase you and throw money" "\0"
   "temptations; each company has a booth." "\0"
   "All rivals are fictional." "\0"
-  "FIGHT BACK  5/6" "\0"
+  "FIGHT BACK  5/5" "\0"
   "" "\0"
   "A: throw knowledge and culture -" "\0"
   "books, scrolls, disks of code." "\0"
@@ -1025,24 +1011,12 @@ static void draw_help(const Game *g) {
   "PROF. and DR. academics help you:" "\0"
   "knowledge, experience, inspiration" "\0"
   "and strength. Walk up to them!" "\0"
-  "More open source = stronger you." "\0"
-  "SPIES  6/6" "\0"
-  "" "\0"
-  "Spies serve nobody: they hunt CEOs" "\0"
-  "and nerds for industrial secrets." "\0"
-  "A SPY in a trench coat snoops, while" "\0"
-  "SWALLOWS (she-spies) and RAVENS (he-" "\0"
-  "spies) set honey traps \x04 to charm" "\0"
-  "out your notes (XP) or blueprints (\x7f)." "\0"
-  "A secret leaked from a CEO weakens" "\0"
-  "them. A: knowledge shoos a spy away" "\0"
-  "(open science has no secrets);" "\0"
-  "B: the AT-Field keeps them out.";
+  "More open source = stronger you.";
   int i, p = g->scroll > HELP_PAGES - 1 ? HELP_PAGES - 1 : g->scroll;
   gfx_fill(K_NIGHT0);
-  gfx_panel(8, 8, 304, 184, p >= 3 ? (p == 3 ? ACC_RED : p == 4 ? ACC_ORANGE : ACC_MAGENTA) : ACC_CYAN);
+  gfx_panel(8, 8, 304, 184, p == 3 ? ACC_RED : p == 4 ? ACC_ORANGE : ACC_CYAN);
   for (i = 0; i < 12; ++i)
-    gfx_text(20, 18 + i * 13, on_str(help_pool, (unsigned)(p * 12 + i)), i == 0 ? (p == 3 ? K_RED4 : p == 4 ? K_ORANGE4 : p == 5 ? K_MAGENTA4 : K_CYAN4) : K_WHITE0);
+    gfx_text(20, 18 + i * 13, on_str(help_pool, (unsigned)(p * 12 + i)), i == 0 ? (p == 3 ? K_RED4 : p == 4 ? K_ORANGE4 : K_CYAN4) : K_WHITE0);
   text_c(160, 178, "A: next   B: back", K_STEEL5);
 }
 
