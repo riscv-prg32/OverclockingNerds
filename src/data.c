@@ -200,6 +200,10 @@ const City on_cities[CITY_COUNT] = {
 const char on_cat_name[CAT_COUNT][9] = {
   "RACK", "PSU", "COOLING", "BOARD", "CPU", "MEMORY", "GPU", "AI ACCEL",
   "FPGA", "NIC", "SWITCH", "STORAGE", "SOFTWARE"};
+/* what a booth sells, for the "A:SHOP ..." hint; NIC and SWITCH share "Network" */
+const char on_cat_kind_pool[] =
+  "Racks\0Power\0Cooling\0Motherboards\0CPUs\0RAM\0GPUs\0AI accel\0"
+  "FPGAs\0Network\0Network\0Storage\0Software";
 const char on_slot_name[SL_COUNT][9] = {
   "RACK", "POWER", "BOARD", "COOLING", "CPU", "MEMORY", "ACCEL", "NIC",
   "SWITCH", "STORAGE"};

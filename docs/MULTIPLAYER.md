@@ -36,6 +36,21 @@ multiplayer` wires two games together through this encoding.
 
 ## Testing without the public server
 
-Run a local PRG32-Multiplayer-Server (`npm start`, Node 22, port 8081) and
-point the consoles at it; the QEMU firmware's compiled server address can be
-forwarded to the local server with QEMU's `guestfwd`.
+`make qemu-mp` (`scripts/qemu_mp.py`) plays two QEMU consoles against a local
+PRG32-Multiplayer-Server (`../PRG32-Multiplayer-Server`, or
+`$PRG32_MP_SERVER`; Node 22 or newer), started on 127.0.0.1 with throwaway
+secrets:
+
+* each console has its own flash copy with the NVS erased, so its own
+  multiplayer identity and no saved server address;
+* QEMU's user network runs with `restrict=on` and a single `guestfwd` that
+  sends the firmware's compiled server address
+  (`CONFIG_PRG32_MULTIPLAYER_SERVER_URL`, which must be `ws://IP:PORT`) to the
+  local relay; the guest network is put on that address's /24. The public
+  fallback server cannot be reached.
+
+It checks, in teams and then versus, that both consoles are ONLINE in one
+room, that each sees the other in Lisbon (on the other team, in teams), that
+the feet a console reports to the other are within a pixel of its real
+position, and, in versus, that thrown knowledge stuns the opponent. Screens
+of both consoles and `mp.json` go to `build/qemu-mp`.

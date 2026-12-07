@@ -316,6 +316,28 @@ static void draw_offer_arrow(const Game *g) {
   }
 }
 
+
+/* "A:SHOP CPUs/GPUs": the first two kinds a booth sells, "+" when there are more */
+static const char *booth_hint(const Booth *b, char *out) {
+  int i, j, n = 0, more = 0;
+  uint8_t seen[2];
+  on_strcpy(out, "A:SHOP", 32);
+  for (i = 0; i < b->nitems && i < BOOTH_ITEMS; i++) {
+    uint8_t cat;
+    if (b->item[i] == NOITEM) continue;
+    cat = on_items[b->item[i]].cat;
+    if (cat == CAT_SWITCH) cat = CAT_NIC;   /* both are "Network" */
+    for (j = 0; j < n; j++) if (seen[j] == cat) break;
+    if (j < n) continue;
+    if (n == 2) { more = 1; break; }
+    seen[n++] = cat;
+    on_strcat(out, n == 1 ? " " : "/", 32);
+    on_strcat(out, on_cat_kind(cat), 32);
+  }
+  if (more) on_strcat(out, "+", 32);
+  return out;
+}
+
 static void draw_expo(const Game *g) {
   const World *w = &g->world;
   int tx0 = g->cam_x >> 4, ox = -(g->cam_x & 15);
@@ -415,6 +437,9 @@ static void draw_expo(const Game *g) {
       gfx_char_pal(pal, p->skin, p->hair, p->shirt, p->pants, p->ally ? ACC_GOLD : faction_badge[p->rival]);
       if (p->rival) pal[14] = p->rival == FACTION_SKAINET ? K_RED3 : K_INK0;   /* dark glasses */
       if (p->ally == 2) pal[14] = K_CYAN4;                                      /* lab goggles */
+      if (p->boss && p->rival == FACTION_ACIDGREEN) {  /* a black leather jacket with a sheen */
+        pal[8] = K_INK0; pal[9] = K_STEEL0; pal[10] = K_STEEL3;
+      }
       if (p->boss) {
         gfx_circle(fx, fy - 2, 9 + (int)((g->frame >> 2) & 1), gfx_accent(faction_badge[p->rival], 3));
       }
@@ -516,10 +541,12 @@ static void draw_expo(const Game *g) {
     int fyp = py - 4 + (g->pdir == 1 ? -12 : g->pdir == 0 ? 12 : 0);
     int bi = world_booth_at_counter(w, fxp >> 4, fyp >> 4);
     const char *pr = 0;
+    char hint[32];
     if (bi < 0 && g->pdir == 1) bi = world_booth_at_counter(w, px >> 4, (py - 14) >> 4);
     if (bi >= 0) {
       uint8_t k = on_brands[w->booth[bi].brand].kind;
       pr = k == BRAND_COFFEE ? "A:COFFEE \x7f" "4" : k == BRAND_INFO ? "A:ASK" : k == BRAND_SW ? "A:GET" : k == BRAND_EVIL ? "A:LISTEN" : "A:SHOP";
+      if (k == BRAND_HW) pr = booth_hint(&w->booth[bi], hint);
     } else if ((fyp >> 4) >= MAP_H - 1 && (fxp >> 4) >= 28 && (fxp >> 4) <= 31) pr = "A:EXIT";
     if (pr) {
       int sx = px - g->cam_x, sy = py - g->cam_y - 38, tw = gfx_text_w(pr) + 6;

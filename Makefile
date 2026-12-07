@@ -5,7 +5,7 @@ HOST = .build/host_test
 QEMU_OUT ?= build/qemu-check
 PREVIEW_OUT ?= build/qemu-preview
 
-.PHONY: all test shots cartridge qemu preview store-art store clean
+.PHONY: all test shots cartridge qemu qemu-mp preview store-art store clean
 
 all: test
 
@@ -29,6 +29,10 @@ cartridge:
 
 qemu: cartridge
 	python3 scripts/qemu_run.py --out $(QEMU_OUT) --cities 2 --trace
+
+# two QEMU consoles, teams then versus, through a LOCAL PRG32-Multiplayer-Server
+qemu-mp: cartridge
+	python3 scripts/qemu_mp.py --out build/qemu-mp
 
 # the full tour to Hamburg on QEMU; the 60 s trailer is made of its real frames
 preview: cartridge
