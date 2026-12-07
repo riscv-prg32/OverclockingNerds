@@ -537,6 +537,58 @@ static int rivals(void) {
     CHECK(g.s.retro >> (RETRO_COUNT - 1) & 1, "the retro bonus can be found");
     CHECK(g.s.money >= money + 100000, "the PRG32 pad pays its bonus");
   }
+  /* he-nerds and she-nerds, and the spies: a spy agent, swallows and ravens */
+  {
+    int c, she = 0, people = 0, spies[4] = {0, 0, 0, 0}, swallow_she = 1, raven_he = 1, boss_she = 0;
+    Npc *sp = 0, *ceo = 0;
+    for (c = 0; c < CITY_COUNT; ++c) {
+      game_start_city(&g, (uint8_t)c);
+      for (k = 0; k < g.nnpc; ++k) {
+        const Npc *n = &g.npc[k];
+        people++; she += n->she; spies[n->spy]++;
+        if (n->spy == SPY_SWALLOW) swallow_she &= n->she;
+        if (n->spy == SPY_RAVEN) raven_he &= !n->she;
+        if (n->boss && c == CITY_COUNT - 1) boss_she += n->she;
+      }
+    }
+    printf("rivals: %d she-nerds of %d people; spies %d agents, %d swallows, %d ravens\n", she, people, spies[1], spies[2], spies[3]);
+    CHECK(she * 10 >= people * 4 && she * 10 <= people * 6, "people are about half she-nerds");
+    CHECK(boss_she == 2, "two of the four CEOs are she-bosses");
+    CHECK(spies[1] && spies[2] && spies[3], "spy agents, swallows and ravens walk the halls");
+    CHECK(swallow_she && raven_he, "swallows are she-spies, ravens he-spies");
+    /* a honey trap: the spy reaches the player and takes the notes */
+    game_start_city(&g, 6);
+    g.mode = MODE_EXPO;
+    for (k = 0; k < g.nnpc; ++k) {
+      if (g.npc[k].spy == SPY_SWALLOW && !sp) sp = &g.npc[k];
+      if (g.npc[k].boss && !ceo) ceo = &g.npc[k];
+    }
+    CHECK(sp && ceo, "a swallow and a CEO in Stockholm");
+    park_npcs();
+    for (k = 0; k < g.nnpc; ++k) if (g.npc[k].boss) g.npc[k].hp = 1;   /* no CEO to hunt: the spy goes for the player */
+    g.s.xp = 3; g.stun = 0; g.boon_str = 0; g.shield_t = 0;
+    sp->x = g.px + 30 * 16; sp->y = g.py; sp->wait = 0; sp->stun = 0; sp->fire = 0; sp->hp = SPY_PLAYER;
+    step(&g, 0, 40);
+    CHECK(g.s.xp == 2, "a honey trap steals the tuning notes");
+    /* knowledge shoos a spy */
+    park_npcs();
+    sp->x = g.px + 30 * 16; sp->y = g.py; sp->wait = 0; sp->stun = 0; sp->fire = 0; sp->hp = SPY_PLAYER;
+    g.fire_cd = 0; g.pdir = 3; g.stun = 0;
+    tap(&g, IN_A); step(&g, 0, 6);
+    CHECK(sp->stun > 0 && sp->fire > 200, "knowledge shoos a spy away");
+    /* a spy weakens a CEO, but never defeats one */
+    park_npcs();
+    ceo->hp = 5; ceo->stun = 0;
+    sp->x = ceo->x + 30 * 16; sp->y = ceo->y; sp->wait = 0; sp->stun = 0; sp->fire = 0; sp->hp = (uint8_t)(ceo - g.npc);
+    step(&g, 0, 40);
+    CHECK(ceo->hp < 5 && ceo->hp >= 1 && g.ceo_left == g.ceo_total, "a spy weakens a CEO without defeating them");
+    /* the player's choice on the title */
+    game_init(&g, 9);
+    tap(&g, IN_RIGHT);
+    CHECK(g.she == 1 && g.cur == 0, "LEFT/RIGHT on the title picks a she-nerd");
+    tap(&g, IN_A);
+    CHECK(g.s.player_she == 1 && g.mode == MODE_INTRO, "a new game starts with the she-nerd");
+  }
   /* RISC-V bonus in the cluster model */
   {
     Design d = design_cpu(), r = design_cpu();
@@ -705,6 +757,28 @@ static int shots(const char *dir) {
   g.s.last_top = 37; g.s.best_top = 37; g.s.last_green = 12;
   g.mode = MODE_FINALE; g.mode_t = 330; g.reveal = 1000;
   write_ppm(dir, "14_finale");
+  g.mode = MODE_HELP; g.scroll = 5;
+  write_ppm(dir, "22_help_spies");
+  /* a she-nerd among the spies: a swallow, a raven, a spy agent and a CEO */
+  {
+    int k, n = 0, ceo = 0;
+    game_init(&g, 11);
+    g.she = 1;
+    tap(&g, IN_A);
+    game_start_city(&g, 7);
+    g.mode = MODE_EXPO;
+    for (k = 0; k < g.nnpc; ++k) {
+      Npc *q = &g.npc[k];
+      q->x = 4 * 256; q->y = 4 * 256; q->wait = 250; q->fire = 250; q->bubble = 0;
+      if (q->spy) { q->x = g.px + (-60 + 40 * n++) * 16; q->y = g.py - 30 * 16; q->dir = 0; q->fire = 0; if (n == 1) q->bubble = 40; }
+      else if (q->boss && !ceo++) { q->x = g.px + 75 * 16; q->y = g.py - 60 * 16; q->dir = 2; }
+    }
+    g.mode_t = 0;
+    write_ppm(dir, "23_spies");
+    game_init(&g, 11);
+    g.she = 1;
+    write_ppm(dir, "24_title_she");
+  }
   printf("shots: written to %s\n", dir);
   return 0;
 }
@@ -801,13 +875,14 @@ static int layout(void) {
   F("npc", npc); F("nnpc", nnpc); F("ceo_left", ceo_left); F("stun", stun); F("shield_cd", shield_cd);
   F("retro_id", retro_id); F("retro_x", retro_x); F("retro_y", retro_y); F("s_retro", s.retro);
   F("mp_status", mp_status); F("mp_mode", mp_mode); F("mp_team", mp_team); F("mp_id", mp_id); F("peer", peer);
+  F("she", she); F("s_player_she", s.player_she);
 #undef F
-  printf(" \"sizeof_npc\": %u, \"npc_x\": %u, \"npc_y\": %u, \"npc_boss\": %u, \"npc_hp\": %u, \"npc_rival\": %u,\n",
+  printf(" \"sizeof_npc\": %u, \"npc_x\": %u, \"npc_y\": %u, \"npc_boss\": %u, \"npc_hp\": %u, \"npc_rival\": %u, \"npc_spy\": %u,\n",
          (unsigned)sizeof(Npc), (unsigned)offsetof(Npc, x), (unsigned)offsetof(Npc, y), (unsigned)offsetof(Npc, boss),
-         (unsigned)offsetof(Npc, hp), (unsigned)offsetof(Npc, rival));
-  printf(" \"sizeof_peer\": %u, \"peer_id\": %u, \"peer_x\": %u, \"peer_y\": %u, \"peer_city\": %u, \"peer_team\": %u, \"mp_peers\": %u,\n",
+         (unsigned)offsetof(Npc, hp), (unsigned)offsetof(Npc, rival), (unsigned)offsetof(Npc, spy));
+  printf(" \"sizeof_peer\": %u, \"peer_id\": %u, \"peer_x\": %u, \"peer_y\": %u, \"peer_city\": %u, \"peer_team\": %u, \"peer_she\": %u, \"mp_peers\": %u,\n",
          (unsigned)sizeof(MpPeer), (unsigned)offsetof(MpPeer, id), (unsigned)offsetof(MpPeer, x), (unsigned)offsetof(MpPeer, y),
-         (unsigned)offsetof(MpPeer, city), (unsigned)offsetof(MpPeer, team), (unsigned)MP_PEERS);
+         (unsigned)offsetof(MpPeer, city), (unsigned)offsetof(MpPeer, team), (unsigned)offsetof(MpPeer, she), (unsigned)MP_PEERS);
   printf(" \"booth_item\": %u, \"booth_stock\": %u, \"booth_nitems\": %u, \"booth_offer_left\": %u,\n",
          (unsigned)offsetof(Booth, item), (unsigned)offsetof(Booth, stock), (unsigned)offsetof(Booth, nitems),
          (unsigned)offsetof(Booth, offer_left));

@@ -392,7 +392,9 @@ const char on_tip_pool[] =
 const uint8_t on_tip_count = 17;
 
 const char on_faction_name[FACTION_COUNT][16] = {"", "HARDWARE EMPIRE", "THE CLOUD CO.", "skAInet", "ACIDGREEN CORP."};
-const char on_boss_name[FACTION_COUNT][14] = {"", "THE EMPEROR", "CLOUD BARON", "THE OVERMIND", "SOLE SUPPLIER"};
+/* the CEOs: two he-bosses, two she-bosses */
+const char on_boss_name[FACTION_COUNT][16] = {"", "THE EMPEROR", "CLOUD BARONESS", "THE OVERMIND", "SOLE SUPPLIER"};
+const uint8_t on_boss_she[FACTION_COUNT] = {0, 0, 1, 1, 0};
 /* what each rival booth says, and what an HPC engineer should hear */
 const char on_evil_pool[] =
   "" "\0"

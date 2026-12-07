@@ -12,7 +12,7 @@
  *             0  TOP500 rank:9 | CEOs taught:4 | retro machines:3
  *             1  Rmax in 0.1 TFLOP/s, low 16 bits
  *             2  Rmax high 8 bits | experience:8
- *             3  retro machines:4 (page 0 keeps 3 bits, capped at 7)
+ *             3  retro machines:4 (page 0 keeps 3 bits, capped at 7) | she-nerd:1
  *   input   a "hit" tag (1..127) for the player our knowledge just hit, else 0
  *
  * TEAM: two teams; teammates meeting in a hall share TEAM SPIRIT (the
@@ -59,7 +59,7 @@ void mp_local(const Game *g, int16_t *x, int16_t *y, uint16_t *sprite, uint16_t 
                        ((uint32_t)(g->s.player_shirt - CR_CL_BLUE) & 7u) << 10 | page << 13);
   if (page == 1) *flags = (uint16_t)(rm & 0xFFFFu);
   else if (page == 2) *flags = (uint16_t)((rm >> 16) | (uint32_t)g->s.xp << 8);
-  else if (page == 3) *flags = (uint16_t)retro;
+  else if (page == 3) *flags = (uint16_t)(retro | (g->s.player_she ? 16u : 0u));
   else *flags = (uint16_t)((top & 511u) | (uint32_t)(g->s.ceos > 15 ? 15 : g->s.ceos) << 9 | (retro > 7u ? 7u : retro) << 13);
   *input = g->mp_hit_t ? g->mp_hit_tag : 0;
 }
@@ -98,7 +98,7 @@ void mp_feed(Game *g, uint32_t id, int16_t x, int16_t y, uint16_t sprite, uint16
   p->shirt = (uint8_t)(CR_CL_BLUE + (sprite >> 10 & 7u));
   if (page == 1) p->rmax = (p->rmax & 0xFF0000u) | flags;
   else if (page == 2) { p->rmax = (p->rmax & 0xFFFFu) | (uint32_t)(flags & 0xFFu) << 16; p->xp = (uint8_t)(flags >> 8); }
-  else if (page == 3) p->retro = (uint8_t)(flags & 15u);
+  else if (page == 3) { p->retro = (uint8_t)(flags & 15u); p->she = (uint8_t)(flags >> 4 & 1u); }
   else { p->top = (uint16_t)(flags & 511u); p->ceos = (uint8_t)(flags >> 9 & 15u); }
   /* a knowledge hit addressed to us */
   if (input && input != p->tag_in && input == mp_tag(g->mp_id) && mp_opponent(g, p) && g->mode == MODE_EXPO) {

@@ -132,9 +132,9 @@ static uint8_t walk_frame(uint8_t dir, uint16_t anim, int moving, int *flip) {
 /* ---- exhibition floor ------------------------------------------------------- */
 typedef struct { int16_t x, y; uint8_t kind, idx; } Drawable;
 
-static void draw_person(int fx, int fy, uint8_t dir, uint16_t anim, int moving, const uint8_t *pal) {
+static void draw_person(int fx, int fy, uint8_t dir, uint16_t anim, int moving, int she, const uint8_t *pal) {
   int flip;
-  uint8_t fr = walk_frame(dir, anim, moving, &flip);
+  uint8_t fr = (uint8_t)(walk_frame(dir, anim, moving, &flip) + (she ? CH_FEM : 0));
   gfx_dither(fx - 6, fy - 1, 12, 3, K_INK0);
   gfx_char(fr, fx - 8, fy - 23, flip, pal);
 }
@@ -430,7 +430,7 @@ static void draw_expo(const Game *g) {
                      faction_badge[b->brand - BRAND_EVIL0 + 1]);
         pal[14] = K_INK0;
       }
-      draw_person(fx, fy - 12, 0, 0, 0, pal);
+      draw_person(fx, fy - 12, 0, 0, 0, (lk ^ (lk >> 3)) & 1u, pal);
     } else if (dr[i].kind == 1) {
       const Npc *p = &g->npc[dr[i].idx];
       uint8_t fc = faction_col(p->rival);
@@ -440,10 +440,21 @@ static void draw_expo(const Game *g) {
       if (p->boss && p->rival == FACTION_ACIDGREEN) {  /* a black leather jacket with a sheen */
         pal[8] = K_INK0; pal[9] = K_STEEL0; pal[10] = K_STEEL3;
       }
+      if (p->spy == SPY_AGENT) pal[14] = K_INK0;                               /* dark glasses */
+      if (p->spy == SPY_SWALLOW) pal[15] = p->dir ? pal[9] : K_GOLD4;             /* a gold necklace */
+      if (p->spy == SPY_RAVEN) pal[15] = p->dir ? pal[9] : K_WHITE0;              /* a white shirt front */
       if (p->boss) {
         gfx_circle(fx, fy - 2, 9 + (int)((g->frame >> 2) & 1), gfx_accent(faction_badge[p->rival], 3));
       }
-      if (!(p->flash & 2)) draw_person(fx, fy, p->dir, p->anim, p->wait == 0 && p->stun == 0, pal);
+      if (!(p->flash & 2)) draw_person(fx, fy, p->dir, p->anim, p->wait == 0 && p->stun == 0, p->she, pal);
+      if (p->spy == SPY_AGENT) { /* the trench coat spy's hat */
+        gfx_rect(fx - 6, fy - 24, 13, 1, K_WOOD1);
+        gfx_rect(fx - 4, fy - 27, 9, 3, K_WOOD1);
+        gfx_rect(fx - 4, fy - 25, 9, 1, K_INK0);
+      }
+      if (p->spy == SPY_RAVEN && !p->dir && !(p->flash & 2)) { /* bow tie */
+        gfx_pixel(fx - 1, fy - 11, K_INK0); gfx_pixel(fx + 1, fy - 11, K_INK0); gfx_pixel(fx, fy - 11, K_STEEL1);
+      }
       if (p->boss) { /* a crown of the evil corporate kind */
         gfx_rect(fx - 5, fy - 28, 11, 3, K_GOLD3);
         gfx_pixel(fx - 5, fy - 30, K_GOLD4); gfx_pixel(fx, fy - 31, K_GOLD4); gfx_pixel(fx + 5, fy - 30, K_GOLD4);
@@ -460,11 +471,15 @@ static void draw_expo(const Game *g) {
       } else if (p->bubble) {
         gfx_rect(fx - 6, fy - 37, 13, 10, K_WHITE0);
         gfx_frame(fx - 6, fy - 37, 13, 10, K_INK0);
-        gfx_text(fx - 2, fy - 35, p->ally ? "!" : p->rival == FACTION_EMPIRE ? "X" : "\x7f", p->ally ? K_GREEN2 : K_RED2);
+        gfx_text(fx - 2, fy - 35, p->ally ? "!" : p->spy ? (p->spy == SPY_AGENT ? "?" : "\x04") : p->rival == FACTION_EMPIRE ? "X" : "\x7f",
+                 p->ally ? K_GREEN2 : p->spy ? K_MAGENTA3 : K_RED2);
       } else if (p->boss) {
         text_c(fx, fy - 40, on_boss_name[p->rival], fc);
       } else if (p->ally && !p->fire) {
         text_c(fx, fy - 36, p->ally == 1 ? "PROF." : "DR.", (g->frame >> 4) & 1 ? K_GOLD4 : K_WHITE0);
+      } else if (p->spy && !p->fire && ((g->frame >> 5) & 1)) {
+        static const char spy_tag[4][8] = {"", "SPY", "SWALLOW", "RAVEN"};
+        text_c(fx, fy - 36, spy_tag[p->spy], K_MAGENTA4);
       } else if (p->rival && ((g->frame >> 5) & 1)) {
         text_c(fx, fy - 36, faction_tag[p->rival], fc);
       }
@@ -474,7 +489,7 @@ static void draw_expo(const Game *g) {
       uint8_t c = g->mp_mode == MP_VERSUS ? K_ORANGE4 : p->team ? K_CYAN4 : K_RED4;
       gfx_char_pal(pal, CR_SKIN_B, CR_HAIR_K, p->shirt, CR_CL_JEANS, mp_opponent(g, p) ? ACC_RED : ACC_GREEN);
       if (p->shield) gfx_circle(fx, fy - 8, 18 + (int)(g->frame & 3), K_ORANGE3);
-      draw_person(fx, fy, p->dir, p->anim, p->moving, pal);
+      draw_person(fx, fy, p->dir, p->anim, p->moving, p->she, pal);
       mp_name(nm, p->id);
       gfx_rect(fx - 20, fy - 37, 40, 9, K_INK0);
       text_c(fx, fy - 36, nm, mp_opponent(g, p) ? c : K_GREEN4);
@@ -497,7 +512,7 @@ static void draw_expo(const Game *g) {
       }
       if (g->boon_str && (g->frame & 2)) gfx_circle(fx, fy - 10, 13, K_GOLD3);
       if (g->boon_know && (g->frame & 4)) { gfx_pixel(fx - 8, fy - 24, K_CYAN4); gfx_pixel(fx + 8, fy - 20, K_CYAN4); }
-      if (!(g->stun && (g->frame & 2))) draw_person(fx, fy, g->pdir, g->panim, g->moving, pal);
+      if (!(g->stun && (g->frame & 2))) draw_person(fx, fy, g->pdir, g->panim, g->moving, g->s.player_she, pal);
       if (g->coffee && (g->frame & 4)) { gfx_pixel(fx + 6, fy - 26, K_STEEL6); gfx_pixel(fx + 7, fy - 28, K_STEEL6); }
     }
   }
@@ -908,7 +923,7 @@ static void draw_rack(int x, int y, uint32_t t, int seed) {
 static void draw_title(const Game *g) {
   uint32_t t = g->frame;
   int i, y;
-  static const char items[5][14] = {"NEW GAME", "CONTINUE", "MULTIPLAYER", "HOW TO PLAY", "CREDITS"};
+  static const char items[5][14] = {"NEW HE-NERD", "CONTINUE", "MULTIPLAYER", "HOW TO PLAY", "CREDITS"};
   gfx_sky(0, 0, SCR_W, 120, 0, t);
   /* sun with scanlines */
   gfx_circle(160, 96, 40, K_DUSK5);
@@ -933,34 +948,38 @@ static void draw_title(const Game *g) {
     int yy = 121 + i * 13;
     uint8_t c = (i == 1 && !g->has_save) ? K_STEEL3 : i == g->cur ? K_WHITE0 : K_STEEL6;
     if (i == g->cur) { gfx_text(116, yy, "\x03", K_GOLD4); gfx_rect(124, yy + 8, 70, 1, K_GOLD3); }
-    text_c(160, yy, items[i], c);
+    if (i == 0 && g->she) text_c(160, yy, "NEW SHE-NERD", c);
+    else text_c(160, yy, items[i], c);
+    if (i == 0 && g->cur == 0) { gfx_text(202, yy, "<>", K_GOLD3); }
   }
   {
     uint8_t pal[16];
     int flip, f = (int)((t / 8u) % 4u);
+    /* the two nerds to choose from: the she-nerd left, the he-nerd right */
     gfx_char_pal(pal, CR_SKIN_A, CR_HAIR_B, CR_CL_GREEN, CR_CL_JEANS, ACC_GOLD);
-    gfx_char(walk_frame(3, (uint16_t)(f * 130), 1, &flip), 228, 150, 0, pal);
-    gfx_char_pal(pal, CR_SKIN_C, CR_HAIR_Y, CR_CL_PURPLE, CR_CL_DARK, ACC_CYAN);
-    gfx_char(walk_frame(2, (uint16_t)(f * 130 + 130), 1, &flip), 76, 150, 1, pal);
+    gfx_char(walk_frame(3, (uint16_t)(g->she ? 0 : f * 130), !g->she, &flip), 228, 150, 0, pal);
+    gfx_char_pal(pal, CR_SKIN_B, CR_HAIR_R, CR_CL_GREEN, CR_CL_JEANS, ACC_GOLD);
+    gfx_char((uint8_t)(walk_frame(2, (uint16_t)(g->she ? f * 130 + 130 : 0), g->she, &flip) + CH_FEM), 76, 150, 1, pal);
+    gfx_rect(g->she ? 74 : 226, 176, 20, 1, K_GOLD4);
   }
   text_c(160, 190, "PRG32  2026  original game  MIT", K_MAGENTA3);
 }
 
 static void draw_help(const Game *g) {
   static const char help_pool[] =
-  "HOW TO PLAY  1/5" "\0"
+  "HOW TO PLAY  1/6" "\0"
   "" "\0"
-  "You are an HPC nerd with 100K euros" "\0"
-  "and a dream: a cluster on the TOP500." "\0"
+  "You are an HPC nerd, he or she (pick" "\0"
+  "with LEFT/RIGHT on the title), 100K" "\0"
+  "euros and a dream: a TOP500 cluster." "\0"
   "Visit 12 European capital expos, then" "\0"
   "the final list ceremony in Hamburg." "\0"
-  "" "\0"
   "D-pad   walk the hall (it scrolls)" "\0"
   "A       shop / talk / throw knowledge" "\0"
   "B       AT-Field" "\0"
   "C inventory  D builder  START pause" "\0"
   "" "\0"
-  "HOW TO PLAY  2/5" "\0"
+  "HOW TO PLAY  2/6" "\0"
   "" "\0"
   "Booths sell CPUs, boards, memory," "\0"
   "GPUs, AI chips, FPGAs, NICs, switches," "\0"
@@ -972,7 +991,7 @@ static void draw_help(const Game *g) {
   "stack away: Linux, MPI, Slurm," "\0"
   "Lustre, OpenBLAS, HPL and more." "\0"
   "" "\0"
-  "HOW TO PLAY  3/5" "\0"
+  "HOW TO PLAY  3/6" "\0"
   "" "\0"
   "In the builder pick parts from the" "\0"
   "bin and install them bottom-up:" "\0"
@@ -984,7 +1003,7 @@ static void draw_help(const Game *g) {
   "GF/W on the Green500. A scheduler" "\0"
   "lets you rent nodes for money." "\0"
   "Upgrade at every expo!" "\0"
-  "THE RIVALS  4/5" "\0"
+  "THE RIVALS  4/6" "\0"
   "" "\0"
   "HARDWARE EMPIRE (red) sells closed" "\0"
   "stacks and closes your open source." "\0"
@@ -996,7 +1015,7 @@ static void draw_help(const Game *g) {
   "Agents chase you and throw money" "\0"
   "temptations; each company has a booth." "\0"
   "All rivals are fictional." "\0"
-  "FIGHT BACK  5/5" "\0"
+  "FIGHT BACK  5/6" "\0"
   "" "\0"
   "A: throw knowledge and culture -" "\0"
   "books, scrolls, disks of code." "\0"
@@ -1007,12 +1026,24 @@ static void draw_help(const Game *g) {
   "PROF. and DR. academics help you:" "\0"
   "knowledge, experience, inspiration" "\0"
   "and strength. Walk up to them!" "\0"
-  "More open source = stronger you.";
+  "More open source = stronger you." "\0"
+  "SPIES  6/6" "\0"
+  "" "\0"
+  "Spies serve nobody: they hunt CEOs" "\0"
+  "and nerds for industrial secrets." "\0"
+  "A SPY in a trench coat snoops, while" "\0"
+  "SWALLOWS (she-spies) and RAVENS (he-" "\0"
+  "spies) set honey traps \x04 to charm" "\0"
+  "out your notes (XP) or blueprints (\x7f)." "\0"
+  "A secret leaked from a CEO weakens" "\0"
+  "them. A: knowledge shoos a spy away" "\0"
+  "(open science has no secrets);" "\0"
+  "B: the AT-Field keeps them out.";
   int i, p = g->scroll > HELP_PAGES - 1 ? HELP_PAGES - 1 : g->scroll;
   gfx_fill(K_NIGHT0);
-  gfx_panel(8, 8, 304, 184, p >= 3 ? (p == 3 ? ACC_RED : ACC_ORANGE) : ACC_CYAN);
+  gfx_panel(8, 8, 304, 184, p >= 3 ? (p == 3 ? ACC_RED : p == 4 ? ACC_ORANGE : ACC_MAGENTA) : ACC_CYAN);
   for (i = 0; i < 12; ++i)
-    gfx_text(20, 18 + i * 13, on_str(help_pool, (unsigned)(p * 12 + i)), i == 0 ? (p == 3 ? K_RED4 : p == 4 ? K_ORANGE4 : K_CYAN4) : K_WHITE0);
+    gfx_text(20, 18 + i * 13, on_str(help_pool, (unsigned)(p * 12 + i)), i == 0 ? (p == 3 ? K_RED4 : p == 4 ? K_ORANGE4 : p == 5 ? K_MAGENTA4 : K_CYAN4) : K_WHITE0);
   text_c(160, 178, "A: next   B: back", K_STEEL5);
 }
 
@@ -1251,7 +1282,7 @@ static void draw_finale(const Game *g) {
   {
     uint8_t pal[16];
     gfx_char_pal(pal, g->s.player_skin, g->s.player_hair, g->s.player_shirt, CR_CL_JEANS, ACC_GOLD);
-    gfx_char(CH_DOWN0, 152, 128, 0, pal);
+    gfx_char((uint8_t)(CH_DOWN0 + (g->s.player_she ? CH_FEM : 0)), 152, 128, 0, pal);
   }
   if (r && g->reveal >= 1000) {
     for (i = 0; i < 60; ++i) {

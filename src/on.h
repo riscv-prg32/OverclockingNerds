@@ -267,16 +267,22 @@ enum {
 typedef struct {
   int32_t x, y;           /* feet, 1/16 px */
   int16_t tx, ty;         /* target cell */
-  uint8_t dir, frame, look, rival, wait, bubble;  /* rival: FACTION_* */
+  uint8_t dir, spy, she, rival, wait, bubble;     /* spy: SPY_*, she: a she-nerd, rival: FACTION_* */
   uint8_t skin, hair, shirt, pants;
   uint8_t boss, stun;                             /* stun: frames */
-  uint8_t hp, hp_max, fire, flash;                /* knowledge hits left, temptation cooldown */
+  uint8_t hp, hp_max, fire, flash;                /* knowledge hits left (spies: target), temptation (spies: hunt) cooldown */
   uint8_t ally;                                   /* 1 professor, 2 researcher */
   uint16_t anim;
 } Npc;
 /* The rival factions (fictional): agents and bosses chase the player,
    compete for hardware and close open-source packages. */
 enum { FACTION_NONE, FACTION_EMPIRE, FACTION_CLOUD, FACTION_SKAINET, FACTION_ACIDGREEN, FACTION_COUNT };
+/* Spies serve nobody in the hall: they hunt the CEOs and the nerds for
+   industrial secrets. A spy agent in a trench coat snoops; swallows
+   (she-spies) and ravens (he-spies) set honey-pot traps, charming the
+   secrets out of their mark. They have no faction. */
+enum { SPY_NONE, SPY_AGENT, SPY_SWALLOW, SPY_RAVEN };
+#define SPY_PLAYER 0xFEu   /* Npc.hp of a hunting spy: the player, else a CEO's npc index */
 /* projectiles: the player throws knowledge and culture, rivals throw money */
 #define SHOT_MAX 24
 enum { SHOT_BOOK, SHOT_SCROLL, SHOT_DISK, SHOT_COIN, SHOT_BILL };
@@ -287,7 +293,8 @@ typedef struct {
   uint8_t life, boss;
 } Shot;
 extern const char on_faction_name[FACTION_COUNT][16];
-extern const char on_boss_name[FACTION_COUNT][14];
+extern const char on_boss_name[FACTION_COUNT][16];
+extern const uint8_t on_boss_she[FACTION_COUNT];
 extern const char on_evil_pool[];
 #define on_evil_pitch(f, k) on_str(on_evil_pool, (unsigned)(f) * 4u + (k))
 /* hidden retro machines (generic homages, no logos), the last one is the PRG32 */
@@ -311,7 +318,8 @@ typedef struct {
   uint32_t hist_rmax[CITY_COUNT];
   uint8_t player_skin, player_hair, player_shirt, xp;   /* xp: experience from academics, 0..9 */
   uint8_t retro;            /* hidden retro machines found (bit per item) */
-  uint8_t ceos, pad2[2];    /* rival CEOs taught */
+  uint8_t ceos;             /* rival CEOs taught */
+  uint8_t player_she, pad2; /* 1: the player is a she-nerd */
 } SaveData;
 
 /* multiplayer peers (mp.c) */
@@ -321,7 +329,7 @@ typedef struct {
   uint32_t id;
   int16_t x, y;                 /* x = -32768: not in a hall */
   uint8_t city, dir, moving, shield, team, shirt, tag_in, age;
-  uint8_t ceos, retro, xp, pad;
+  uint8_t ceos, retro, xp, she;
   uint16_t top, anim;
   uint32_t rmax;                /* 0.1 TFLOP/s */
 } MpPeer;
@@ -372,6 +380,7 @@ typedef struct {
   int32_t income_acc;       /* euro cents accumulated */
   /* menus */
   uint8_t shop_booth, cur, cur2, tab, qty_step, carry, carry_from;
+  uint8_t she;              /* title: the next new game's nerd is a she-nerd */
   int16_t scroll, scroll2;
   uint8_t panel;            /* build: 0 slots, 1 bin */
   uint8_t confirm_kind;
@@ -430,7 +439,7 @@ uint8_t mp_count(const Game *g);
 #define MP_SEED 0x20330611u   /* multiplayer halls are the same for everyone */
 
 /* ui.c */
-#define HELP_PAGES 5
+#define HELP_PAGES 6
 void ui_draw(Game *g);
 
 /* sfx sequencer (audio.c): turns SFX ids into synth notes on channels 4..7 */

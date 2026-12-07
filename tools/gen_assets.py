@@ -8,8 +8,9 @@ All art is original and made here, from code and hand-written pixel maps:
 * 4-shade accent ramps, used to recolour booths, icons and carpets at draw time;
 * 16x16 tiles and overlays (4 bits a pixel, one 16-entry local palette each;
   local entries 12..15 are the accent ramp, replaced at draw time);
-* 16x24 characters (front, back and side, three walking frames each) whose
-  local palette is built at run time, so one drawing makes every nerd;
+* 16x24 characters (front, back and side, three walking frames each, for
+  he-nerds and, with long hair and a skirt, she-nerds) whose local palette
+  is built at run time, so one drawing makes every nerd;
 * 16x16 item icons;
 * a 5x7 pixel font (ASCII 32..126 and the euro sign at 127);
 * the map of Europe for the travel screen, rasterised from rough coastlines
@@ -188,6 +189,21 @@ class Canvas:
             assert len(r) == self.w, (y, r, len(r))
             for x, ch in enumerate(r):
                 self.p[y][x] = legend[ch]
+
+
+def pooled(name: str, canvases) -> list[str]:
+    """Rows of 16 pixels (8 bytes) kept once in a pool; each image row is a
+    one-byte index into it. Tiles, icons and characters repeat many rows."""
+    pool: dict[tuple, int] = {}
+    idx = []
+    for cv in canvases:
+        packed = pack4(cv)
+        for y in range(cv.h):
+            row = tuple(packed[y * 8:(y + 1) * 8])
+            idx.append(pool.setdefault(row, len(pool)))
+    assert len(pool) <= 256, (name, len(pool))
+    flat = [b for row in pool for b in row]
+    return [carr(f"{name}_rows", "uint8_t", flat), carr(f"{name}_ri", "uint8_t", idx)]
 
 
 def pack4(c: Canvas) -> list[int]:
@@ -867,16 +883,54 @@ LEGS = {
     "side2": [".....oppppo.....", ".....oPPPPo.....", "....oPPooPPo....",
               "....oPo..oPo....", "...offo..offo...", "...ooo....ooo..."],
 }
+# she-nerds: the same body with long hair over the shoulders and a skirt
+F_DOWN = UP_DOWN[:9] + [
+    ".ohsSSSTTSSSsho.",
+    ".ohosSSssSSsoho.",
+    ".ohhoossssoohho.",
+    ".ohHCCCbbCCCHho.",
+    ".oCCCCCbbCCCCCo.",
+] + UP_DOWN[14:]
+F_BACK = UP_BACK[:8] + [
+    ".ohhhhhhhhhhhho.",
+    ".ohhhhhhhhhhhho.",
+    ".ohhHHHHHHHHhho.",
+    ".ohhhhhhhhhhhho.",
+    "..ohhhhhhhhhho..",
+    ".oCChhhhhhhhCCo.",
+] + UP_BACK[14:]
+F_SIDE = UP_SIDE[:9] + [
+    "..ohhSSSSSSTo...",
+    "..ohhhsSSSsso...",
+    "..ohhhhossoo....",
+    "..ohhhbCCCCo....",
+] + UP_SIDE[13:]
+F_LEGS = {
+    "down0": ["..oppppppppppo..", "..oPPPPPPPPPPo..", "..oooooooooooo..",
+              "....osSo..oSso..", "....offo..offo..", ".....oo....oo..."],
+    "down1": ["..oppppppppppo..", "..oPPPPPPPPPPo..", "..oooooooooooo..",
+              "....offo..oSso..", ".....oo...offo..", "..........oooo.."],
+    "down2": ["..oppppppppppo..", "..oPPPPPPPPPPo..", "..oooooooooooo..",
+              "....oSso..offo..", "....offo...oo...", "....oooo........"],
+    "side0": ["....oppppppo....", "...oPPPPPPPPo...", "...oooooooooo...",
+              ".....oSSo.......", ".....offffoo....", ".....oooooo....."],
+    "side1": ["....oppppppo....", "...oPPPPPPPPo...", "...oooooooooo...",
+              "...oSo...oSo....", "..offo....offfo.", "..ooo......oooo."],
+    "side2": ["....oppppppo....", "...oPPPPPPPPo...", "...oooooooooo...",
+              "....oSo.oSo.....", "...offo..offo...", "...ooo....ooo..."],
+}
 CHARS: list[tuple[str, Canvas]] = []
-for dname, upper, legset in (("DOWN", UP_DOWN, "down"), ("UP", UP_BACK, "down"),
-                             ("SIDE", UP_SIDE, "side")):
-    for f in range(3):
-        cv = Canvas(16, 24)
-        rows = upper + LEGS[f"{legset}{f}"]
-        if f != 0:  # walking bob: the upper body one pixel lower
-            rows = ["................"] + upper[:17] + LEGS[f"{legset}{f}"]
-        cv.from_rows(rows, LEG)
-        CHARS.append((f"{dname}{f}", cv))
+for prefix, sets, legs in (("", ((UP_DOWN, "down"), (UP_BACK, "down"), (UP_SIDE, "side")), LEGS),
+                           ("F_", ((F_DOWN, "down"), (F_BACK, "down"), (F_SIDE, "side")), F_LEGS)):
+    for dname, (upper, legset) in zip(("DOWN", "UP", "SIDE"), sets):
+        assert len(upper) == 18 and all(len(r) == 16 for r in upper), (prefix, dname)
+        for f in range(3):
+            cv = Canvas(16, 24)
+            rows = upper + legs[f"{legset}{f}"]
+            if f != 0:  # walking bob: the upper body one pixel lower
+                rows = ["................"] + upper[:17] + legs[f"{legset}{f}"]
+            cv.from_rows(rows, LEG)
+            CHARS.append((f"{prefix}{dname}{f}", cv))
 
 # --------------------------------------------------------------------------
 # 5x7 font
@@ -1190,32 +1244,29 @@ def main():
     # tiles
     check_indices('tile', TILES)
     check_indices('icon', ICONS)
-    px, pl = [], []
+    pl = []
     for i, (n, pal_names, cv) in enumerate(TILES):
         lines.append(f"#define TL_{n} {i}")
-        px.extend(pack4(cv))
         lp = [C(c) for c in pal_names] + [C(pal_names[-1])] * (12 - len(pal_names)) + [C(c) for c in ACCENTS[0][1]]
         pl.extend(lp)
     lines.append(f"#define TL_COUNT {len(TILES)}")
-    lines.append(carr("on_tile_px", "uint8_t", px))
+    lines.extend(pooled("on_tile", [t[2] for t in TILES]))
     lines.append(carr("on_tile_pal", "uint8_t", pl, 16))
     # icons
-    px, pl = [], []
+    pl = []
     for i, (n, pal_names, cv) in enumerate(ICONS):
         lines.append(f"#define IC_{n} {i}")
-        px.extend(pack4(cv))
         lp = [C(c) for c in pal_names] + [C(pal_names[-1])] * (12 - len(pal_names)) + [C(c) for c in ACCENTS[0][1]]
         pl.extend(lp)
     lines.append(f"#define IC_COUNT {len(ICONS)}")
-    lines.append(carr("on_icon_px", "uint8_t", px))
+    lines.extend(pooled("on_icon", [t[2] for t in ICONS]))
     lines.append(carr("on_icon_pal", "uint8_t", pl, 16))
     # characters
-    px = []
     for i, (n, cv) in enumerate(CHARS):
         lines.append(f"#define CH_{n} {i}")
-        px.extend(pack4(cv))
     lines.append(f"#define CH_COUNT {len(CHARS)}")
-    lines.append(carr("on_char_px", "uint8_t", px))
+    lines.append("#define CH_FEM CH_F_DOWN0")
+    lines.extend(pooled("on_char", [cv for n, cv in CHARS]))
     # font
     lines.append(carr("on_font5x7", "uint8_t", font_bytes(), 28))
     # europe map

@@ -174,9 +174,12 @@ void gfx_tri(int x0, int y0, int x1, int y1, int x2, int y2, uint8_t c) {
 
 uint8_t gfx_accent(uint8_t acc, int k) { return on_accent[(acc % ACC_COUNT) * 4 + (k & 3)]; }
 
-/* 4-bit image with a 16-entry palette; entries 12..15 are the accent ramp */
-static void blit4(const uint8_t *px, const uint8_t *lpal, int w, int h, int x, int y,
+/* 4-bit image 16 pixels wide with a 16-entry palette; entries 12..15 are the
+   accent ramp. Rows live once in a pool (8 bytes each); ri holds one pool
+   index per image row. */
+static void blit4(const uint8_t *rows, const uint8_t *ri, const uint8_t *lpal, int h, int x, int y,
                   uint8_t acc, int transparent, int flip) {
+  const int w = 16;
   uint8_t pal[16];
   int i, yy;
   for (i = 0; i < 16; ++i) pal[i] = lpal[i];
@@ -186,7 +189,7 @@ static void blit4(const uint8_t *px, const uint8_t *lpal, int w, int h, int x, i
   for (yy = 0; yy < h; ++yy) {
     int sy = y + yy, xx;
     uint8_t *row;
-    const uint8_t *src = px + yy * (w / 2);
+    const uint8_t *src = rows + ri[yy] * 8;
     if (!INY(sy)) continue;
     row = &on_strip[(sy - on_clip_y0) * SCR_W];
     for (xx = 0; xx < w; ++xx) {
@@ -201,17 +204,17 @@ static void blit4(const uint8_t *px, const uint8_t *lpal, int w, int h, int x, i
 
 void gfx_tile(uint8_t id, int x, int y, uint8_t acc, int transparent) {
   if (id >= TL_COUNT) return;
-  blit4(&on_tile_px[id * 128], &on_tile_pal[id * 16], 16, 16, x, y, acc, transparent, 0);
+  blit4(on_tile_rows, &on_tile_ri[id * 16], &on_tile_pal[id * 16], 16, x, y, acc, transparent, 0);
 }
 
 void gfx_icon(uint8_t id, int x, int y, uint8_t acc) {
   if (id >= IC_COUNT) return;
-  blit4(&on_icon_px[id * 128], &on_icon_pal[id * 16], 16, 16, x, y, acc, 1, 0);
+  blit4(on_icon_rows, &on_icon_ri[id * 16], &on_icon_pal[id * 16], 16, x, y, acc, 1, 0);
 }
 
 void gfx_char(uint8_t frame, int x, int y, int flip, const uint8_t *pal16) {
   if (frame >= CH_COUNT) return;
-  blit4(&on_char_px[frame * 192], pal16, 16, 24, x, y, 0xFF, 1, flip);
+  blit4(on_char_rows, &on_char_ri[frame * 24], pal16, 24, x, y, 0xFF, 1, flip);
 }
 
 void gfx_char_pal(uint8_t *p, uint8_t skin, uint8_t hair, uint8_t shirt, uint8_t pants, uint8_t badge) {

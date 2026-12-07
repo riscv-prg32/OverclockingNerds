@@ -3,8 +3,8 @@
 ![Overclocking Nerds title screen](docs/images/title.png)
 
 A retro game for the [PRG32](https://github.com/riscv-prg32) RISC-V console.
-You are an HPC nerd with €100,000 and a dream: a cluster of your own on the
-TOP500.
+You are an HPC nerd, a he-nerd or a she-nerd as you choose on the title
+screen, with €100,000 and a dream: a cluster of your own on the TOP500.
 
 Walk the scrolling halls of thirteen fictional supercomputing expos, from
 Lisbon (June 2027) through Madrid, Paris, Brussels, Amsterdam, Copenhagen,
@@ -31,8 +31,15 @@ real gameplay recorded on QEMU with the game's own music and sound.
 * **Fight back** against four fictional rival companies: the Hardware
   Empire, The Cloud Co., skAInet and The AcidGreen Corp. Their agents and
   CEOs throw money temptations. Raise your **AT-Field** with B and throw
-  **knowledge and culture** with A. Every expo has CEO bosses to teach; in
+  **knowledge and culture** with A. Every expo has CEO bosses to teach (the
+  Emperor, the Cloud Baroness, the Overmind and the Sole Supplier); in
   Hamburg all four are waiting.
+* **Beware of spies**, who serve nobody and hunt CEOs and nerds alike for
+  industrial secrets: a spy agent in a trench coat, and the honey-trap
+  agents, **swallows** (she-spies) and **ravens** (he-spies), who charm
+  your tuning notes (experience) or blueprints (money) out of you. A secret
+  leaked from a CEO weakens them. Knowledge shoos a spy away; the AT-Field
+  keeps them out.
 * **Meet** professors and researchers who give knowledge, experience,
   inspiration and strength, and find the eight retro machines hidden in the
   halls.
@@ -58,14 +65,14 @@ firmware on QEMU (`make preview`, `make qemu-mp`).
 | **The builder**: the node bottom-up, from rack and power to accelerators and network… | …then the **open-source stack** layer by layer, from Rocky Linux to HPL. |
 | ![The cluster report with diagnostics](docs/images/report.png) | ![The TOP500 June 2027 list and the map of the tour](docs/images/travel.png) |
 | **The cluster report** gives Rmax, efficiency and power, and diagnoses problems like an HPC engineer. | **The list**: TOP500 and Green500 after every expo, renting income, and the next city. |
-| ![The Madrid hall with the Cloud Baron](docs/images/madrid_hall.png) | ![A hall full of booths](docs/images/hall_gpus.png) |
+| ![The Madrid hall with the Cloud Baroness](docs/images/madrid_hall.png) | ![A hall full of booths](docs/images/hall_gpus.png) |
 | **Rival companies** have booths, agents and CEOs; raise the AT-Field and talk back. | **Fictional brands** sell CPUs, GPUs, memory, storage, network and more. |
 | ![The Hamburg Summit intro](docs/images/hamburg.png) | ![The Hamburg hall](docs/images/hamburg_hall.png) |
 | **Hamburg, June 2033**: the final list, with all four rival CEOs. | Every hall has its own look, from Lisbon's red carpet to Hamburg's blue. |
 
 **Multiplayer**, two QEMU consoles side by side:
 
-![Teams: each console sees the other player with name and team colour](docs/images/mp_teams.png)
+![Teams: each console sees the other player, a he-nerd or a she-nerd, with name and team colour](docs/images/mp_teams.png)
 
 ![Versus: a knowledge duel stuns the opponent](docs/images/mp_versus.png)
 
@@ -73,7 +80,7 @@ firmware on QEMU (`make preview`, `make qemu-mp`).
 
 | Input | Action |
 |---|---|
-| D-pad | Walk the hall; move in menus |
+| D-pad | Walk the hall; move in menus; LEFT/RIGHT on the title: he-nerd or she-nerd |
 | A | Shop, take software, talk, choose; elsewhere throw knowledge (hold to keep throwing) |
 | B | AT-Field; back in menus |
 | C | Inventory: sell parts |

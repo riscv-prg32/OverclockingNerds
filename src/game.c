@@ -54,8 +54,9 @@ void game_new(Game *g) {
   s->money = 100000;
   s->seed = on_rand(&g->rng);
   s->started = 1;
-  s->player_skin = CR_SKIN_A;
-  s->player_hair = CR_HAIR_B;
+  s->player_she = g->she;   /* chosen on the title: a he-nerd or a she-nerd */
+  s->player_skin = g->she ? CR_SKIN_B : CR_SKIN_A;
+  s->player_hair = g->she ? CR_HAIR_R : CR_HAIR_B;
   s->player_shirt = CR_CL_GREEN;
   for (i = 0; i < SL_COUNT; ++i) { s->design.hw[i] = NOITEM; s->design.n[i] = 1; }
   for (i = 0; i < LY_COUNT; ++i) s->design.sw[i] = NOITEM;
@@ -226,6 +227,8 @@ static void spawn_npc(Game *g, Npc *n, int faction) {
   n->rival = (uint8_t)faction;
   n->boss = 0;
   n->stun = 0;
+  n->spy = SPY_NONE;
+  n->she = (uint8_t)on_range(&g->rng, 0, 1);   /* as many she-nerds as he-nerds */
   n->skin = (uint8_t)on_range(&g->rng, CR_SKIN_A, CR_SKIN_C);
   n->hair = (uint8_t)on_range(&g->rng, CR_HAIR_K, CR_HAIR_G);
   n->shirt = (uint8_t)on_range(&g->rng, CR_CL_BLUE, CR_CL_WHITE);
@@ -303,8 +306,9 @@ void game_start_city(Game *g, uint8_t city) {
       if (!(m >> f & 1u)) continue;
       spawn_npc(g, n, f);
       n->boss = 1;
+      n->she = on_boss_she[f];
       n->hp = n->hp_max = (uint8_t)(city >= 12 ? 16 : 6 + city);
-      n->hair = f == FACTION_CLOUD ? CR_HAIR_Y : CR_HAIR_G;
+      n->hair = f == FACTION_CLOUD ? CR_HAIR_Y : f == FACTION_SKAINET ? CR_HAIR_K : CR_HAIR_G;
       n->tx = (int16_t)(b->x + 2); n->ty = (int16_t)(b->y + 4);
       n->x = (n->tx * 16 + 8) * FIX; n->y = (n->ty * 16 + 12) * FIX;
       n->fire = 60;
@@ -320,8 +324,22 @@ void game_start_city(Game *g, uint8_t city) {
     if (g->nnpc > NPC_MAX) g->nnpc = NPC_MAX;
     for (i = k; i < g->nnpc; ++i) {
       Npc *n = &g->npc[i];
+      uint8_t acad = (uint8_t)(city >= 12 ? 4u : 1u + city / 4u), spies = (uint8_t)(city < 2 ? 1u : city < 6 ? 2u : 3u);
       spawn_npc(g, n, FACTION_NONE);
-      if (i < k + (city >= 12 ? 4u : 1u + city / 4u)) {
+      if (i >= k + acad && i < k + acad + spies) {
+        /* spies: a swallow, a raven and a spy agent in a trench coat */
+        static const uint8_t kind[3] = {SPY_SWALLOW, SPY_RAVEN, SPY_AGENT};
+        n->spy = kind[(i - k - acad + city) % 3u];
+        if (n->spy == SPY_SWALLOW) {        /* she-spy in an evening dress */
+          n->she = 1; n->shirt = n->pants = CR_CL_MAGENTA;
+          n->hair = (uint8_t)(on_range(&g->rng, 0, 1) ? CR_HAIR_Y : CR_HAIR_K);
+        } else if (n->spy == SPY_RAVEN) {   /* he-spy in a dinner jacket */
+          n->she = 0; n->shirt = n->pants = CR_CL_DARK;
+          n->hair = (uint8_t)(on_range(&g->rng, 0, 1) ? CR_HAIR_B : CR_HAIR_K);
+        } else { n->shirt = CR_CL_KHAKI; n->pants = CR_CL_DARK; n->hair = CR_HAIR_K; }
+        n->hp = SPY_PLAYER;
+        n->fire = (uint8_t)on_range(&g->rng, 150, 255);   /* a while before the first hunt */
+      } else if (i < k + acad) {
         /* academics: professors in purple gowns, researchers in lab coats */
         n->ally = (uint8_t)(1u + (i & 1u));
         n->shirt = n->ally == 1 ? CR_CL_PURPLE : CR_CL_WHITE;
@@ -414,7 +432,7 @@ static void rival_effect(Game *g, uint8_t faction, uint8_t boss) {
     game_message(g, m, K_RED4);
   } else if (faction == FACTION_CLOUD) {
     g->clock_ms += boss ? 3600000u : 1800000u;   /* a long sales pitch */
-    game_message(g, boss ? "CLOUD BARON: \"Why own? Rent!\" -1h" : "CLOUD: \"Just rent from us!\" -30min", K_CYAN4);
+    game_message(g, boss ? "BARONESS: \"Why own? Rent!\" -1h" : "CLOUD: \"Just rent from us!\" -30min", K_CYAN4);
   } else if (faction == FACTION_SKAINET) {
     for (i = 0; i < on_item_count; ++i) {
       uint8_t c = on_items[i].cat;
@@ -568,6 +586,8 @@ static void ally_meet(Game *g, Npc *n) {
   n->dir = 0;
 }
 
+static void spy_shoo(Game *g, Npc *n);
+
 /* Projectiles: knowledge from the player, money from the rivals. */
 static void shots_step(Game *g, uint32_t dt) {
   int k, j;
@@ -587,6 +607,11 @@ static void shots_step(Game *g, uint32_t dt) {
       for (j = 0; j < g->nnpc; ++j) {
         Npc *n = &g->npc[j];
         ddx = s->x - n->x; ddy = s->y - (n->y - 10 * FIX);
+        if (n->spy && !n->stun && ddx < 9 * FIX && ddx > -9 * FIX && ddy < 14 * FIX && ddy > -14 * FIX) {
+          spy_shoo(g, n);
+          s->life = 0;
+          break;
+        }
         if (!n->rival || ddx > 8 * FIX || ddx < -8 * FIX || ddy > 12 * FIX || ddy < -12 * FIX) continue;
         knowledge_hit(g, n, power);
         s->life = 0;
@@ -631,14 +656,112 @@ static void throw_knowledge(Game *g) {
   game_sfx(g, SFX_FIRE);
 }
 
+
+/* ---- spies --------------------------------------------------------------- */
+/* What a spy gets: from the player the tuning notes (experience) or the
+   blueprints (money); from a CEO a secret leaked to the press, which
+   weakens them but never defeats them. */
+static const char spy_name[4][8] = {"", "A SPY", "SWALLOW", "RAVEN"};
+static void spy_steal(Game *g, Npc *n) {
+  char m[48];
+  if (n->hp != SPY_PLAYER && n->hp < g->nnpc) {
+    Npc *c = &g->npc[n->hp];
+    if (c->hp > 1) c->hp = (uint8_t)(c->hp - 1u - (c->hp > 4 && g->s.city >= 6));
+    c->flash = 6;
+    c->stun = 40;
+    on_strcpy(m, spy_name[n->spy], 48);
+    on_strcat(m, n->spy == SPY_AGENT ? " cracked " : " charmed ", 48);
+    on_strcat(m, on_boss_name[c->rival], 48);
+    on_strcat(m, "!", 48);
+    game_message(g, m, K_MAGENTA4);
+    game_sfx(g, SFX_BOSSHIT);
+  } else {
+    g->stun = 25;
+    on_strcpy(m, n->spy == SPY_SWALLOW ? "Honey trap! A swallow got your " : n->spy == SPY_RAVEN ? "Honey trap! A raven got your " : "A spy copied your ", 48);
+    if (g->s.xp) {
+      g->s.xp--;
+      on_strcat(m, n->spy == SPY_AGENT ? "notes! XP-1" : "notes!", 48);
+    } else {
+      int32_t loss = 1500 + (int32_t)g->s.city * 1500;
+      if (loss > g->s.money / 20) loss = g->s.money > 0 ? g->s.money / 20 : 0;
+      g->s.money -= loss;
+      on_strcat(m, "blueprints!", 48);
+    }
+    game_message(g, m, K_MAGENTA4);
+    game_sfx(g, SFX_TEMPT);
+  }
+  n->bubble = 60;
+  n->wait = 30;
+  n->fire = (uint8_t)on_range(&g->rng, 180, 255);   /* lie low for a while */
+  n->hp = SPY_PLAYER;
+}
+
+/* Knowledge shows a spy that the secrets are published anyway. */
+static void spy_shoo(Game *g, Npc *n) {
+  n->stun = 50;
+  n->flash = 6;
+  n->fire = 255;
+  n->hp = SPY_PLAYER;
+  game_message(g, n->spy == SPY_AGENT ? "Spy: \"It's all on GitHub already?\"" : "Open science: no secrets to steal!", K_GREEN4);
+  game_sfx(g, SFX_OK);
+}
+
+/* One chase step towards (tx, ty) in 1/16 px; 1 when there. */
+static int chase(Game *g, Npc *n, int32_t tx, int32_t ty, int32_t sp, uint32_t dt) {
+  int32_t dx = tx - n->x, dy = ty - n->y, nx = n->x, ny = n->y;
+  int32_t adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+  if (adx < 9 * FIX && ady < 7 * FIX) return 1;
+  if (adx > ady) { nx += dx > 0 ? sp : -sp; n->dir = dx > 0 ? 3 : 2; }
+  else { ny += dy > 0 ? sp : -sp; n->dir = dy > 0 ? 0 : 1; }
+  if (box_free(g, nx, ny)) { n->x = nx; n->y = ny; }
+  else if (adx > ady && box_free(g, n->x, n->y + (dy > 0 ? sp : -sp))) n->y += dy > 0 ? sp : -sp;
+  else if (box_free(g, n->x + (dx > 0 ? sp : -sp), n->y)) n->x += dx > 0 ? sp : -sp;
+  n->anim = (uint16_t)(n->anim + dt);
+  n->tx = (int16_t)(n->x / FIX / 16); n->ty = (int16_t)(n->y / FIX / 16);
+  return 0;
+}
+
+/* 1 when the spy hunted this frame; 0 to stroll like a visitor */
+static int spy_step(Game *g, Npc *n, uint32_t dt) {
+  int32_t sp = (int32_t)((n->spy == SPY_AGENT ? 46 : 52) * FIX * (int32_t)dt / 1000);
+  int32_t dx = g->px - n->x, dy = g->py - n->y;
+  int32_t adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+  if (g->mode != MODE_EXPO) return 0;
+  if (n->fire) { if (g->frame & 1) n->fire--; return 0; }
+  if (n->hp == SPY_PLAYER) {
+    /* pick a mark: the player when near, else a CEO still in business */
+    if (adx > 150 * FIX || ady > 110 * FIX || on_range(&g->rng, 0, 3) == 0) {
+      uint8_t k;
+      for (k = 0; k < g->nnpc; ++k)
+        if (g->npc[k].boss && g->npc[k].rival && g->npc[k].hp > 1) { n->hp = k; break; }
+      if (n->hp == SPY_PLAYER && (adx > 150 * FIX || ady > 110 * FIX)) { n->fire = 60; return 0; }
+    }
+  }
+  if (n->hp != SPY_PLAYER) {
+    Npc *c = n->hp < g->nnpc ? &g->npc[n->hp] : 0;
+    if (!c || !c->boss || !c->rival || c->hp <= 1) { n->hp = SPY_PLAYER; n->fire = 40; return 0; }
+    if (chase(g, n, c->x, c->y, sp, dt)) spy_steal(g, n);
+    return 1;
+  }
+  if (g->shield_t) {   /* the AT-Field keeps spies out too */
+    int32_t r = field_radius(g);
+    if (adx < r && ady < r) { n->fire = 90; n->wait = 20; n->bubble = 0; return 0; }
+  }
+  if (chase(g, n, g->px, g->py, sp, dt)) {
+    if (g->boon_str || g->stun) { n->fire = 90; n->wait = 30; game_sfx(g, SFX_BLIP); }
+    else spy_steal(g, n);
+  }
+  return 1;
+}
+
 static void npc_step(Game *g, Npc *n, uint32_t dt) {
   int cx = n->x / FIX / 16, cy = n->y / FIX / 16;
   int32_t sp = (int32_t)((n->rival ? (n->boss ? 62 : 48) : 40) * FIX * (int32_t)dt / 1000);
   int32_t tx = (n->tx * 16 + 8) * FIX, ty = (n->ty * 16 + 12) * FIX, nx = n->x, ny = n->y;
   if (n->flash) n->flash--;
   if (n->stun) { n->stun--; n->anim = 0; return; }
-  if (n->rival && g->shield_t) {
-    /* the AT-Field pushes rivals out */
+  if ((n->rival || n->spy) && g->shield_t) {
+    /* the AT-Field pushes rivals and spies out */
     int32_t dx = n->x - g->px, dy = n->y - g->py, r = field_radius(g);
     if (dx < r && dx > -r && dy < r && dy > -r) {
       int32_t nx2 = n->x + (dx > 0 ? 3 : -3) * FIX, ny2 = n->y + (dy > 0 ? 3 : -3) * FIX;
@@ -651,6 +774,7 @@ static void npc_step(Game *g, Npc *n, uint32_t dt) {
     }
   }
   if (n->wait) { n->wait--; n->anim = 0; if (n->bubble) n->bubble--; return; }
+  if (n->spy && spy_step(g, n, dt)) return;
   if (n->ally && g->mode == MODE_EXPO) {
     /* a ready academic walks up to the player to help */
     int32_t dx = g->px - n->x, dy = g->py - n->y;
@@ -658,14 +782,7 @@ static void npc_step(Game *g, Npc *n, uint32_t dt) {
     if ((g->frame & 1) && n->fire) n->fire--;
     if (!n->fire && adx < 100 * FIX && ady < 80 * FIX) {
       if (adx < 10 * FIX && ady < 8 * FIX) { ally_meet(g, n); return; }
-      nx = n->x; ny = n->y;
-      if (adx > ady) { nx += dx > 0 ? sp : -sp; n->dir = dx > 0 ? 3 : 2; }
-      else { ny += dy > 0 ? sp : -sp; n->dir = dy > 0 ? 0 : 1; }
-      if (box_free(g, nx, ny)) { n->x = nx; n->y = ny; }
-      else if (adx > ady && box_free(g, n->x, n->y + (dy > 0 ? sp : -sp))) n->y += dy > 0 ? sp : -sp;
-      else if (box_free(g, n->x + (dx > 0 ? sp : -sp), n->y)) n->x += dx > 0 ? sp : -sp;
-      n->anim = (uint16_t)(n->anim + dt);
-      n->tx = (int16_t)(n->x / FIX / 16); n->ty = (int16_t)(n->y / FIX / 16);
+      chase(g, n, g->px, g->py, sp, dt);
       return;
     }
   }
@@ -692,14 +809,7 @@ static void npc_step(Game *g, Npc *n, uint32_t dt) {
     }
     if (adx < range && ady < range) {
       if (adx < 9 * FIX && ady < 7 * FIX && !g->stun && !g->boon_str) { agent_contact(g, n); return; }
-      nx = n->x; ny = n->y;
-      if (adx > ady) { nx += dx > 0 ? sp : -sp; n->dir = dx > 0 ? 3 : 2; }
-      else { ny += dy > 0 ? sp : -sp; n->dir = dy > 0 ? 0 : 1; }
-      if (box_free(g, nx, ny)) { n->x = nx; n->y = ny; }
-      else if (adx > ady && box_free(g, n->x, n->y + (dy > 0 ? sp : -sp))) n->y += dy > 0 ? sp : -sp;
-      else if (box_free(g, n->x + (dx > 0 ? sp : -sp), n->y)) n->x += dx > 0 ? sp : -sp;
-      n->anim = (uint16_t)(n->anim + dt);
-      n->tx = (int16_t)(n->x / FIX / 16); n->ty = (int16_t)(n->y / FIX / 16);
+      chase(g, n, g->px, g->py, sp, dt);
       return;
     }
   }
@@ -774,7 +884,7 @@ static void npc_step(Game *g, Npc *n, uint32_t dt) {
       Npc keep = *n;
       spawn_npc(g, n, n->rival);
       n->boss = keep.boss; n->hair = keep.hair; n->hp = keep.hp; n->hp_max = keep.hp_max; n->shirt = keep.shirt;
-      n->ally = keep.ally; n->pants = keep.pants; n->fire = keep.fire;
+      n->ally = keep.ally; n->pants = keep.pants; n->fire = keep.fire; n->she = keep.she; n->spy = keep.spy;
     }
   }
 }
@@ -1137,6 +1247,7 @@ static void update_title(Game *g) {
   if (REP(IN_UP)) { g->cur = (uint8_t)(g->cur ? g->cur - 1 : items - 1); game_sfx(g, SFX_BLIP); }
   if (REP(IN_DOWN)) { g->cur = (uint8_t)((g->cur + 1) % items); game_sfx(g, SFX_BLIP); }
   if (g->cur == 1 && !g->has_save && (REP(IN_DOWN) || REP(IN_UP))) g->cur = (uint8_t)(REP(IN_DOWN) ? 2 : 0);
+  if (REP(IN_LEFT) || REP(IN_RIGHT)) { g->she ^= 1u; g->cur = 0; game_sfx(g, SFX_BLIP); }   /* he-nerd or she-nerd */
   if (PRESS(IN_A) || PRESS(IN_START)) {
     game_sfx(g, SFX_OK);
     switch (g->cur) {

@@ -28,7 +28,7 @@ value (the server refuses larger inputs), sampled about every 50 ms
 | flags, page 0 | TOP500 rank:9, CEOs taught:4, retro machines:3 (capped at 7) |
 | flags, page 1 | Rmax in 0.1 TFLOP/s, low 16 bits |
 | flags, page 2 | Rmax high 8 bits, experience:8 |
-| flags, page 3 | retro machines:4 (0..8) |
+| flags, page 3 | retro machines:4 (0..8), she-nerd:1 |
 | input | hit tag (player id % 127 + 1) of the opponent just hit, held 400 ms |
 
 A peer not heard from for 4 s leaves the hall. `tools/host_test.c
