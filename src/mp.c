@@ -12,7 +12,7 @@
  *             0  TOP500 rank:9 | CEOs taught:4 | retro machines:3
  *             1  Rmax in 0.1 TFLOP/s, low 16 bits
  *             2  Rmax high 8 bits | experience:8
- *             3  retro machines:4 (page 0 keeps 3 bits, capped at 7) | she-nerd:1
+ *             3  retro machines:4 (page 0 keeps 3 bits, capped at 7) | nerd look:1
  *   input   a "hit" tag (1..127) for the player our knowledge just hit, else 0
  *
  * TEAM: two teams; teammates meeting in a hall share TEAM SPIRIT (the

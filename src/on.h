@@ -319,7 +319,7 @@ typedef struct {
   uint8_t player_skin, player_hair, player_shirt, xp;   /* xp: experience from academics, 0..9 */
   uint8_t retro;            /* hidden retro machines found (bit per item) */
   uint8_t ceos;             /* rival CEOs taught */
-  uint8_t player_she, pad2; /* 1: the player is a she-nerd */
+  uint8_t player_she, pad2; /* the player's nerd chosen on the title: 0 short hair, 1 long hair */
 } SaveData;
 
 /* multiplayer peers (mp.c) */
@@ -380,7 +380,7 @@ typedef struct {
   int32_t income_acc;       /* euro cents accumulated */
   /* menus */
   uint8_t shop_booth, cur, cur2, tab, qty_step, carry, carry_from;
-  uint8_t she;              /* title: the next new game's nerd is a she-nerd */
+  uint8_t she;              /* title: the nerd picked for the next new game */
   int16_t scroll, scroll2;
   uint8_t panel;            /* build: 0 slots, 1 bin */
   uint8_t confirm_kind;

@@ -2,7 +2,7 @@
   "abi": "prg32-colophon-1.0",
   "title": "Overclocking Nerds",
   "subtitle": "Build it, rank it, rent it, upgrade it.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "release_date": "2026-12-07",
   "developer": {
     "name": "UniParthenope PRG32",
@@ -30,7 +30,7 @@
   ],
   "content_notice": "Cartoon corporate villains and spies (swallows and ravens set honey traps by charm alone); knowledge and culture are thrown as books, scrolls and disks; no violence.",
   "controls": [
-    { "input": "D-pad", "action": "Walk the hall (it scrolls); move in menus; LEFT/RIGHT on the title picks a he-nerd or a she-nerd" },
+    { "input": "D-pad", "action": "Walk the hall (it scrolls); move in menus; LEFT/RIGHT on the title picks the nerd you like" },
     { "input": "A", "action": "Shop, take software, talk, choose; elsewhere throw knowledge and culture (hold to keep throwing)" },
     { "input": "B", "action": "AT-Field: stops money temptations and pushes rivals back; back in menus" },
     { "input": "C", "action": "Inventory: sell parts" },

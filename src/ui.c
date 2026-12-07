@@ -923,7 +923,7 @@ static void draw_rack(int x, int y, uint32_t t, int seed) {
 static void draw_title(const Game *g) {
   uint32_t t = g->frame;
   int i, y;
-  static const char items[5][14] = {"NEW HE-NERD", "CONTINUE", "MULTIPLAYER", "HOW TO PLAY", "CREDITS"};
+  static const char items[5][14] = {"NEW GAME", "CONTINUE", "MULTIPLAYER", "HOW TO PLAY", "CREDITS"};
   gfx_sky(0, 0, SCR_W, 120, 0, t);
   /* sun with scanlines */
   gfx_circle(160, 96, 40, K_DUSK5);
@@ -948,14 +948,13 @@ static void draw_title(const Game *g) {
     int yy = 121 + i * 13;
     uint8_t c = (i == 1 && !g->has_save) ? K_STEEL3 : i == g->cur ? K_WHITE0 : K_STEEL6;
     if (i == g->cur) { gfx_text(116, yy, "\x03", K_GOLD4); gfx_rect(124, yy + 8, 70, 1, K_GOLD3); }
-    if (i == 0 && g->she) text_c(160, yy, "NEW SHE-NERD", c);
-    else text_c(160, yy, items[i], c);
+    text_c(160, yy, items[i], c);
     if (i == 0 && g->cur == 0) { gfx_text(202, yy, "<>", K_GOLD3); }
   }
   {
     uint8_t pal[16];
     int flip, f = (int)((t / 8u) % 4u);
-    /* the two nerds to choose from: the she-nerd left, the he-nerd right */
+    /* the two nerds to choose from (LEFT/RIGHT), unlabelled: the player picks the one they like */
     gfx_char_pal(pal, CR_SKIN_A, CR_HAIR_B, CR_CL_GREEN, CR_CL_JEANS, ACC_GOLD);
     gfx_char(walk_frame(3, (uint16_t)(g->she ? 0 : f * 130), !g->she, &flip), 228, 150, 0, pal);
     gfx_char_pal(pal, CR_SKIN_B, CR_HAIR_R, CR_CL_GREEN, CR_CL_JEANS, ACC_GOLD);
@@ -969,9 +968,9 @@ static void draw_help(const Game *g) {
   static const char help_pool[] =
   "HOW TO PLAY  1/6" "\0"
   "" "\0"
-  "You are an HPC nerd, he or she (pick" "\0"
-  "with LEFT/RIGHT on the title), 100K" "\0"
-  "euros and a dream: a TOP500 cluster." "\0"
+  "You are an HPC nerd (pick the one you" "\0"
+  "like with LEFT/RIGHT on the title):" "\0"
+  "100K euros and a TOP500 dream." "\0"
   "Visit 12 European capital expos, then" "\0"
   "the final list ceremony in Hamburg." "\0"
   "D-pad   walk the hall (it scrolls)" "\0"

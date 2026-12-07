@@ -3,8 +3,8 @@
 ![Overclocking Nerds title screen](docs/images/title.png)
 
 A retro game for the [PRG32](https://github.com/riscv-prg32) RISC-V console.
-You are an HPC nerd, a he-nerd or a she-nerd as you choose on the title
-screen, with €100,000 and a dream: a cluster of your own on the TOP500.
+You are an HPC nerd, whichever one you like best on the title screen, with
+€100,000 and a dream: a cluster of your own on the TOP500.
 
 Walk the scrolling halls of thirteen fictional supercomputing expos, from
 Lisbon (June 2027) through Madrid, Paris, Brussels, Amsterdam, Copenhagen,
@@ -72,7 +72,7 @@ firmware on QEMU (`make preview`, `make qemu-mp`).
 
 **Multiplayer**, two QEMU consoles side by side:
 
-![Teams: each console sees the other player, a he-nerd or a she-nerd, with name and team colour](docs/images/mp_teams.png)
+![Teams: each console sees the other player, as they chose to look, with name and team colour](docs/images/mp_teams.png)
 
 ![Versus: a knowledge duel stuns the opponent](docs/images/mp_versus.png)
 
@@ -80,7 +80,7 @@ firmware on QEMU (`make preview`, `make qemu-mp`).
 
 | Input | Action |
 |---|---|
-| D-pad | Walk the hall; move in menus; LEFT/RIGHT on the title: he-nerd or she-nerd |
+| D-pad | Walk the hall; move in menus; LEFT/RIGHT on the title: pick your nerd |
 | A | Shop, take software, talk, choose; elsewhere throw knowledge (hold to keep throwing) |
 | B | AT-Field; back in menus |
 | C | Inventory: sell parts |

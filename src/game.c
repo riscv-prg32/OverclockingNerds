@@ -54,7 +54,7 @@ void game_new(Game *g) {
   s->money = 100000;
   s->seed = on_rand(&g->rng);
   s->started = 1;
-  s->player_she = g->she;   /* chosen on the title: a he-nerd or a she-nerd */
+  s->player_she = g->she;   /* the nerd chosen on the title */
   s->player_skin = g->she ? CR_SKIN_B : CR_SKIN_A;
   s->player_hair = g->she ? CR_HAIR_R : CR_HAIR_B;
   s->player_shirt = CR_CL_GREEN;
@@ -1247,7 +1247,7 @@ static void update_title(Game *g) {
   if (REP(IN_UP)) { g->cur = (uint8_t)(g->cur ? g->cur - 1 : items - 1); game_sfx(g, SFX_BLIP); }
   if (REP(IN_DOWN)) { g->cur = (uint8_t)((g->cur + 1) % items); game_sfx(g, SFX_BLIP); }
   if (g->cur == 1 && !g->has_save && (REP(IN_DOWN) || REP(IN_UP))) g->cur = (uint8_t)(REP(IN_DOWN) ? 2 : 0);
-  if (REP(IN_LEFT) || REP(IN_RIGHT)) { g->she ^= 1u; g->cur = 0; game_sfx(g, SFX_BLIP); }   /* he-nerd or she-nerd */
+  if (REP(IN_LEFT) || REP(IN_RIGHT)) { g->she ^= 1u; g->cur = 0; game_sfx(g, SFX_BLIP); }   /* pick the nerd you like */
   if (PRESS(IN_A) || PRESS(IN_START)) {
     game_sfx(g, SFX_OK);
     switch (g->cur) {

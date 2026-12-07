@@ -20,8 +20,8 @@ Checks, from each console's game struct (QMP pmemsave) and the relay's
   teams   both consoles ONLINE in one room, each sees the other as a peer in
           Lisbon on the other team, and a peer's reported feet follow the
           other console's real position;
-  nerds   console 1 picks a she-nerd on the title, console 0 a he-nerd, and
-          each console draws the other as chosen (both modes);
+  nerds   console 1 picks the other nerd on the title, console 0 keeps the
+          first, and each console draws the other as chosen (both modes);
   versus  knowledge thrown by one console stuns the other.
 Screens of both consoles go to --out.
 """
@@ -200,8 +200,8 @@ def until(c: Console, key: str, cond, what: str, tries: int = 12) -> None:
 
 
 def lobby(c: Console, versus: bool, team: int) -> None:
-    """Title (console 1 a she-nerd) > MULTIPLAYER > lobby: mode, team, START."""
-    until(c, "right", lambda s: s.u8("she") == (c.n == 1), "she-nerd" if c.n == 1 else "he-nerd")
+    """Title (console 1 picks the other nerd) > MULTIPLAYER > lobby: mode, team, START."""
+    until(c, "right", lambda s: s.u8("she") == (c.n == 1), "the other nerd" if c.n == 1 else "the first nerd")
     until(c, "down", lambda s: s.u8("cur") == 2, "MULTIPLAYER")   # CONTINUE is skipped with no save
     c.press_mode("a", "LOBBY")
     time.sleep(0.5)
@@ -224,7 +224,7 @@ def wait_online(cs: list[Console], timeout: float = 40.0) -> dict:
         ids = [s.u32("mp_id") for s in states]
         ok = all(s.u8("mp_status") == 2 for s in states) and all(
             any(p["id"] == ids[1 - i] for p in seen[i]) for i in range(2))
-        # the she-nerd bit rides on flags page 3: wait until both sides have it
+        # the nerd look bit rides on flags page 3: wait until both sides have it
         ok = ok and all(any(p["id"] == ids[1 - i] and p["she"] == (1 - i) for p in seen[i]) for i in range(2))
         if ok:
             return {"ids": [hex(i) for i in ids], "peers": seen,

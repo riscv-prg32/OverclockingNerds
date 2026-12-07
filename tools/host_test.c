@@ -585,9 +585,9 @@ static int rivals(void) {
     /* the player's choice on the title */
     game_init(&g, 9);
     tap(&g, IN_RIGHT);
-    CHECK(g.she == 1 && g.cur == 0, "LEFT/RIGHT on the title picks a she-nerd");
+    CHECK(g.she == 1 && g.cur == 0, "LEFT/RIGHT on the title picks the other nerd");
     tap(&g, IN_A);
-    CHECK(g.s.player_she == 1 && g.mode == MODE_INTRO, "a new game starts with the she-nerd");
+    CHECK(g.s.player_she == 1 && g.mode == MODE_INTRO, "a new game starts with the nerd picked");
   }
   /* RISC-V bonus in the cluster model */
   {
