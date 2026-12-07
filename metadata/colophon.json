@@ -1,0 +1,42 @@
+{
+  "abi": "prg32-colophon-1.0",
+  "title": "Overclocking Nerds",
+  "subtitle": "Build it, rank it, rent it, upgrade it.",
+  "version": "1.0.0",
+  "release_date": "2026-12-07",
+  "developer": {
+    "name": "UniParthenope PRG32",
+    "url": "https://github.com/riscv-prg32/OverclockingNerds"
+  },
+  "authors": [
+    {
+      "role": "concept, HPC curriculum, project lead",
+      "name": "Raffaele Montella - UniParthenope"
+    },
+    {
+      "role": "game design, programming, pixel art, music",
+      "name": "AI coding agents (Claude Code by Anthropic) under the project lead's direction"
+    }
+  ],
+  "license": "MIT",
+  "copyright": "Copyright 2026 PRG32",
+  "acknowledgements": [
+    "The expos, the hardware brands and the rival companies (Hardware Empire, The Cloud Co., skAInet, AcidGreen Corp.) and their CEOs are fictional; any resemblance to real companies, people or events is coincidental.",
+    "Software names are real open-source projects, used to teach how an HPC software stack is assembled; no endorsement is implied.",
+    "TOP500 and Green500 thresholds and the cluster model are simplified for play, from public figures on list growth, HPL efficiency, power and PUE.",
+    "The hidden retro machines are generic pixel homages to classic home computers and handhelds: no logos, names or trademarks are used. The PRG32 pad is drawn from the PRG32 project's own enclosure design.",
+    "All art, text and music are original: pixel art, three tracker tunes and synthesized effects written for this game.",
+    "PRG32 framework, its portable cartridge ABI and the PRG32 Multiplayer Server."
+  ],
+  "content_notice": "Cartoon corporate villains; knowledge and culture are thrown as books, scrolls and disks; no violence.",
+  "controls": [
+    { "input": "D-pad", "action": "Walk the hall (it scrolls); move in menus" },
+    { "input": "A", "action": "Shop, take software, talk, choose; elsewhere throw knowledge and culture (hold to keep throwing)" },
+    { "input": "B", "action": "AT-Field: stops money temptations and pushes rivals back; back in menus" },
+    { "input": "C", "action": "Inventory: sell parts" },
+    { "input": "D", "action": "Cluster builder" },
+    { "input": "L / R", "action": "Shops: smallest / largest quantity; builder: previous / next tab (hardware, software, report)" },
+    { "input": "START", "action": "Pause menu: report, HPC tip, save, leave the expo" }
+  ],
+  "start_prompt": "Press A to start your cluster"
+}

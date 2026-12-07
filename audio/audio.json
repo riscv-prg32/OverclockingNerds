@@ -1,0 +1,46 @@
+{
+  "samples": [],
+  "instruments": [
+    {
+      "name": "sfx_blip",
+      "sample_id": 33634,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 30,
+      "sustain": 120,
+      "release": 12
+    },
+    {
+      "name": "sfx_bell",
+      "sample_id": 33728,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 90,
+      "sustain": 60,
+      "release": 60
+    },
+    {
+      "name": "sfx_noise",
+      "sample_id": 34371,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 25,
+      "sustain": 30,
+      "release": 10
+    },
+    {
+      "name": "sfx_saw",
+      "sample_id": 34433,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 2,
+      "decay": 50,
+      "sustain": 120,
+      "release": 20
+    }
+  ],
+  "tracks": []
+}
