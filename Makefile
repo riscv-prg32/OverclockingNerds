@@ -42,7 +42,7 @@ preview: cartridge
 
 # icon and Store screenshot from the QEMU captures of the tour
 store-art:
-	python3 tools/make_store_art.py $(PREVIEW_OUT) assets/store
+	python3 tools/make_store_art.py $(PREVIEW_OUT) assets/store --screenshot scroll_up --icon hamburg_hall --at 72 79
 
 # packs and validates dist/overclocking-nerds-<version>-store.zip (never publishes)
 store: cartridge

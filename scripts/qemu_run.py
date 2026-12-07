@@ -826,10 +826,9 @@ def main() -> int:
                         buy(item, qty)
                 leave_expo()
                 time.sleep(2.4)
-                key("a", 0.4)
+                press_mode("a", "INTRO", 20)   # a single press can be lost: retry until the intro
                 if city + 2 >= args.cities:
                     break
-                wait_mode("INTRO", 10)
                 time.sleep(0.3)
                 press_mode("a", "EXPO")
                 city = state().u8("city")
