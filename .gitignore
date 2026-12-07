@@ -53,3 +53,15 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# build outputs (make cartridge / make test / make qemu / make store)
+.build/
+build/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
