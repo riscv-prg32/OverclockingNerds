@@ -8,7 +8,7 @@
   `on_str`), no floating point.
 * Limits: the package (image, AUDIO block, Store trailer) ≤ 131,072 B and the
   RAM window ≤ 131,072 B. `scripts/build.sh` prints both; RAM is the tight
-  one (about 700 B free at 1.0.0). Static tables that are not written belong
+  one (about 280 B free). Static tables that are not written belong
   in `const`.
 * `src/cartridge_all.c` builds everything as one translation unit; add a new
   source file there, in `Makefile` `SRCS` and in `scripts/qemu_run.py`
@@ -27,6 +27,7 @@ make test       # must print model/rivals/multiplayer ok and a balance line
 make shots      # look at the PNGs/PPMs you touched
 make cartridge  # package and RAM within limits
 make qemu       # two expos on QEMU with the PRG32 patched QEMU
+make qemu-mp    # two QEMU consoles, teams and versus, on a local relay
 ```
 
 On QEMU the firmware's restart hotkey is A+B+DOWN and keys are held 120 ms:
@@ -38,4 +39,4 @@ bring-up only: never call a P4 feature supported.
 
 Do not use the public multiplayer server in tests without the project lead's
 approval; run a local PRG32-Multiplayer-Server instead
-(`docs/MULTIPLAYER.md`). The relay refuses input values above 0x7f.
+(`make qemu-mp`, `docs/MULTIPLAYER.md`). The relay refuses input values above 0x7f.

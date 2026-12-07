@@ -94,6 +94,8 @@ extern const uint8_t on_item_count;
 extern const Brand on_brands[BRAND_COUNT];
 extern const City on_cities[CITY_COUNT];
 extern const char on_cat_name[CAT_COUNT][9];
+extern const char on_cat_kind_pool[];   /* NUL-separated, by category */
+#define on_cat_kind(c) on_str(on_cat_kind_pool, (unsigned)(c))
 extern const char on_slot_name[SL_COUNT][9];
 extern const char on_layer_name[LY_COUNT][9];
 extern const char on_tip_pool[];   /* NUL-separated, 4 lines a tip */

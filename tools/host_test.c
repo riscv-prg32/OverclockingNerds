@@ -800,10 +800,14 @@ static int layout(void) {
   F("ev_nodes", ev.nodes); F("ev_top", ev.top_rank); F("clock_ms", clock_ms);
   F("npc", npc); F("nnpc", nnpc); F("ceo_left", ceo_left); F("stun", stun); F("shield_cd", shield_cd);
   F("retro_id", retro_id); F("retro_x", retro_x); F("retro_y", retro_y); F("s_retro", s.retro);
+  F("mp_status", mp_status); F("mp_mode", mp_mode); F("mp_team", mp_team); F("mp_id", mp_id); F("peer", peer);
 #undef F
   printf(" \"sizeof_npc\": %u, \"npc_x\": %u, \"npc_y\": %u, \"npc_boss\": %u, \"npc_hp\": %u, \"npc_rival\": %u,\n",
          (unsigned)sizeof(Npc), (unsigned)offsetof(Npc, x), (unsigned)offsetof(Npc, y), (unsigned)offsetof(Npc, boss),
          (unsigned)offsetof(Npc, hp), (unsigned)offsetof(Npc, rival));
+  printf(" \"sizeof_peer\": %u, \"peer_id\": %u, \"peer_x\": %u, \"peer_y\": %u, \"peer_city\": %u, \"peer_team\": %u, \"mp_peers\": %u,\n",
+         (unsigned)sizeof(MpPeer), (unsigned)offsetof(MpPeer, id), (unsigned)offsetof(MpPeer, x), (unsigned)offsetof(MpPeer, y),
+         (unsigned)offsetof(MpPeer, city), (unsigned)offsetof(MpPeer, team), (unsigned)MP_PEERS);
   printf(" \"booth_item\": %u, \"booth_stock\": %u, \"booth_nitems\": %u, \"booth_offer_left\": %u,\n",
          (unsigned)offsetof(Booth, item), (unsigned)offsetof(Booth, stock), (unsigned)offsetof(Booth, nitems),
          (unsigned)offsetof(Booth, offer_left));

@@ -57,6 +57,7 @@ make test        # host tests: model, smoke, rivals, multiplayer, balance
 make shots       # host screenshots into build/shots
 make cartridge   # dist/overclocking-nerds-{esp32c6,qemu}.prg32
 make qemu        # drive two expos on QEMU, screens in build/qemu-check
+make qemu-mp     # two QEMU consoles in teams and versus on a local relay
 make preview     # the full tour on QEMU, recording assets/store/preview.mp4
 make store       # the Cartridge Store bundle in dist/
 ```
