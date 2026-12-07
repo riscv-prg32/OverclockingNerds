@@ -29,6 +29,7 @@ and Galleria2007 (PRG32 project family, MIT).
 from __future__ import annotations
 
 import argparse
+import array
 import json
 import os
 import shutil
@@ -324,8 +325,12 @@ def main() -> int:
     ap.add_argument("--cities", type=int, default=13, help="expos to visit (13 reaches Hamburg)")
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--idle", type=float, default=0, help="stand in the first hall this long, sampling frames, then stop")
+    ap.add_argument("--remaster-audio", action="store_true",
+                    help="redo --out/preview.mp4's soundtrack from audio.wav and segments.json; no QEMU")
     ap.add_argument("--idle-keys", default="", help="keys pressed in turn while idling, e.g. a,b")
     args = ap.parse_args()
+    if args.remaster_audio:
+        return remaster_audio(args.out, args.fps)
     args.out.mkdir(parents=True, exist_ok=True)
     flash_src, efuse_src = PRG32 / "build-qemu/qemu_flash.bin", PRG32 / "build-qemu/qemu_efuse.bin"
     for f in (flash_src, efuse_src, args.cart):
@@ -874,38 +879,95 @@ def main() -> int:
     return 0
 
 
-def make_video(rec: Recorder, args, tmp: Path) -> None:
-    """Fit the recorded segments into --seconds (each segment is trimmed in
-    proportion, keeping its start), with its own audio."""
-    total = rec.total()
-    scale = min(1.0, args.seconds / total) if total else 1.0
-    frames, pcm = [], bytearray()
-    for seg in rec.segments:
-        keep = max(1, int(len(seg["frames"]) * scale))
-        frames.extend(seg["frames"][:keep])
-        seg_pcm = bytes(rec.pcm[seg["pcm0"]:seg["pcm1"] or len(rec.pcm)])
-        want = int(keep / args.fps * RATE) * 2
-        seg_pcm = seg_pcm[:want - want % 2]
-        seg_pcm += b"\0" * (want - len(seg_pcm))
-        pcm.extend(seg_pcm)
-    for k, f in enumerate(frames):
-        Image.open(f).resize((960, 600), Image.NEAREST).save(tmp / f"v{k:05d}.png")
-    wav = tmp / "montage.wav"
-    with wave.open(str(wav), "wb") as w:
+AUDIO_FILTER = "highpass=f=30,afade=t=in:d=0.4,afade=t=out:st={fade_out:.2f}:d=1.5,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"
+
+
+def montage_audio(pcm: bytes, layout: list[dict]) -> array.array:
+    """The trailer's soundtrack: for each segment, the session audio from the
+    segment's start, as long as the segment's video.
+
+    The stream is 16-bit mono, but TCP may deliver an odd number of bytes, so
+    a boundary taken from len(pcm) can fall between the two bytes of a sample;
+    read from there, every sample is byte-swapped and the music turns into
+    full-scale noise. Starts are rounded down to a whole sample.
+    Grabbing a frame pauses QEMU, so a segment can hold less audio than its
+    video lasts; the session audio after it is what the game went on playing,
+    so it is used instead of silence. Each cut gets a 25 ms fade."""
+    out = array.array("h")
+    fade = int(RATE * 0.025)
+    for seg in layout:
+        p0 = seg["pcm0"] & ~1
+        part = array.array("h")
+        part.frombytes(pcm[p0:p0 + 2 * seg["samples"]])
+        part.extend([0] * (seg["samples"] - len(part)))   # only past the end of the session
+        for i in range(min(fade, len(part) // 2)):
+            g = i / fade
+            part[i] = int(part[i] * g)
+            part[-1 - i] = int(part[-1 - i] * g)
+        out.extend(part)
+    return out
+
+
+def encode_preview(video_in: list[str], wav: Path, seconds: float, mp4: Path) -> None:
+    """Mux the montage audio, loudness-normalised (EBU R128, -16 LUFS,
+    -1.5 dBTP) and resampled to 48 kHz stereo AAC, with the video."""
+    subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-y", "-loglevel", "error", *video_in, "-i", str(wav),
+                    "-map", "0:v:0", "-map", "1:a:0", "-t", f"{seconds:.2f}",
+                    *(["-c:v", "copy"] if video_in[-1].endswith(".mp4") else
+                      ["-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p"]),
+                    "-af", AUDIO_FILTER.format(fade_out=max(0.0, seconds - 1.5)), "-ar", "48000", "-ac", "2",
+                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(mp4)], check=True)
+
+
+def write_wav(path: Path, samples: array.array) -> None:
+    with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes(bytes(pcm))
+        w.writeframes(samples.tobytes())
+
+
+def make_video(rec: Recorder, args, tmp: Path) -> None:
+    """Fit the recorded segments into --seconds (each segment is trimmed in
+    proportion, keeping its start), with its own audio (montage_audio). The
+    segment list goes to segments.json, so --remaster-audio can redo the
+    soundtrack from audio.wav without recording again."""
+    total = rec.total()
+    scale = min(1.0, args.seconds / total) if total else 1.0
+    frames, layout = [], []
+    for seg in rec.segments:
+        keep = max(1, int(len(seg["frames"]) * scale))
+        frames.extend(seg["frames"][:keep])
+        layout.append({"name": seg["name"], "pcm0": seg["pcm0"] & ~1,
+                       "pcm1": (seg["pcm1"] or len(rec.pcm)) & ~1, "frames": keep,
+                       "samples": int(keep / args.fps * RATE)})
+    for k, f in enumerate(frames):
+        Image.open(f).resize((960, 600), Image.NEAREST).save(tmp / f"v{k:05d}.png")
+    (args.out / "segments.json").write_text(json.dumps(layout, indent=1))
+    wav = args.out / "montage.wav"
+    write_wav(wav, montage_audio(bytes(rec.pcm), layout))
     seconds = len(frames) / args.fps
     mp4 = args.out / "preview.mp4"
-    subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-y", "-loglevel", "error", "-framerate", str(args.fps),
-                    "-i", str(tmp / "v%05d.png"), "-i", str(wav), "-t", f"{seconds:.2f}",
-                    "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
-                    "-af", f"afade=t=in:d=0.4,afade=t=out:st={max(0.0, seconds - 1.5):.2f}:d=1.5",
-                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(mp4)], check=True)
+    encode_preview(["-framerate", str(args.fps), "-i", str(tmp / "v%05d.png")], wav, seconds, mp4)
     segs = ", ".join(f"{s['name']} {len(s['frames']) / args.fps:.1f}s" for s in rec.segments)
     print(f"video {mp4} ({seconds:.1f} s, {len(frames)} frames; recorded {total:.1f} s: {segs})")
 
+
+def remaster_audio(out: Path, fps: int) -> int:
+    """Redo preview.mp4's soundtrack from out/audio.wav and out/segments.json,
+    keeping its video stream as it is."""
+    layout = json.loads((out / "segments.json").read_text())
+    with wave.open(str(out / "audio.wav")) as w:
+        pcm = w.readframes(w.getnframes())
+    wav = out / "montage.wav"
+    write_wav(wav, montage_audio(pcm, layout))
+    seconds = sum(s["frames"] for s in layout) / fps
+    src = out / "preview.video.mp4"
+    shutil.copy2(out / "preview.mp4", src)
+    encode_preview(["-i", str(src)], wav, seconds, out / "preview.mp4")
+    src.unlink()
+    print(f"remastered {out / 'preview.mp4'} ({seconds:.1f} s)")
+    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
