@@ -2,7 +2,7 @@
   "abi": "prg32-metadata-1.0",
   "id": "org.riscv-prg32.overclocking-nerds",
   "title": "Overclocking Nerds",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "An HPC nerd with 100K euros and a dream: build your own cluster, part by part and package by package, and climb the TOP500 across twelve European expos to the final list in Hamburg - alone, in teams or versus.",
   "description": "You are an HPC nerd, he or she as you choose, with 100,000 euros and a dream: a cluster of your own on the TOP500. Walk the scrolling halls of twelve fictional supercomputing expos in European capitals - Lisbon, Madrid, Paris, Brussels and on to Rome - then the final list ceremony in Hamburg. Fictional brands sell CPUs, boards, memory, GPUs, AI chips, FPGAs, NICs, switches, cooling, power supplies, racks and storage at prices that move with the market, with flash sales to chase. Community booths give away a real open-source software stack: Linux, provisioning, GPU runtimes, UCX, MPI, parallel file systems, Slurm, OpenBLAS, HPL and more. In the builder you install hardware bottom-up - rack, power, board, cooling, CPU, memory, accelerators, network - then the software layers in the right order, and a cluster report explains every problem the way an HPC engineer would: unfilled memory channels, a missing runtime, InfiniBand without UCX, a switch slower than the NICs, too little memory per core. The model is functionally correct: HPL Rmax ranks you on the TOP500, GFLOPS per watt on the Green500, and a scheduler lets you rent nodes for money to fund the next upgrade. RISC-V CPUs, vector accelerators and SmartNICs earn an open-ISA research bonus. Four fictional rival companies stand in the way: the Hardware Empire closes your open source, the Cloud Co. buys up servers so nobody can build on premises, skAInet keeps AI chips expensive and AcidGreen Corp. owns the newest parts. Their agents and CEOs chase you and throw money temptations; raise your AT-Field with B and throw knowledge and culture with A, and every expo ends with a CEO boss fight. Spies serve nobody: a spy agent, swallows and ravens set honey traps for CEOs and nerds alike to steal industrial secrets. Professors and researchers give you knowledge, experience, inspiration and strength, and eight retro machines hide in the halls. Play alone, or online with the PRG32 Multiplayer Server: in teams, whose federated Rmax ranks together, or versus, where knowledge duels stun opponents. Original pixel art, three original tracker tunes and synthesized effects, written in portable C for the PRG32 RISC-V console. Brands and rivals are fictional; software names are real open-source projects.",
   "authors": [
@@ -28,7 +28,7 @@
     "multiplayer"
   ],
   "created_at": "2026-12-07T00:00:00Z",
-  "updated_at": "2026-12-07T00:00:00Z",
+  "updated_at": "2026-12-07T18:00:00Z",
   "runtime": {
     "platform": "PRG32",
     "isa": "RV32IMC",
